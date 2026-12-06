@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="description" content="开发板商城 - 专业嵌入式开发板、模块、传感器一站式采购平台">
+  <title>开发板商城 - 嵌入式开发板 & 模块商城</title>
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/images/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="/images/favicon-16.png" type="image/png" sizes="16x16">
+  <link rel="apple-touch-icon" href="/images/apple-touch-icon.png" sizes="180x180">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Orbitron:wght@500;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css?v=20260927c">
+</head>
+<body data-i18n-title="siteTitle">
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
+  <div class="top-bar">
+    <div class="container top-bar-inner">
+      <span data-i18n="topBar">可注册也可游客购买 · 支持国际支付 · 现货 24h 发货</span>
+      <div class="top-bar-actions">
+        <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang="zh">中文</button>
+          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+        </div>
+        <div class="auth-area" id="authArea">
+          <button type="button" class="link-btn" id="loginBtn" data-i18n="login">登录</button>
+          <button type="button" class="link-btn" id="registerBtn" data-i18n="register">注册</button>
+          <span class="auth-user" id="authUser" hidden></span>
+          <a class="link-btn" href="/warehouse.html" id="warehouseBtn" data-i18n="warehouse" hidden>我的仓库</a>
+          <button type="button" class="link-btn" id="logoutBtn" data-i18n="logout" hidden>退出</button>
+        </div>
+        <button type="button" id="orderLookupBtn" class="link-btn" data-i18n="orderLookup">订单查询</button>
+      </div>
+    </div>
+  </div>
+
+  <header>
+    <div class="header-inner">
+      <a href="#products" class="logo">
+        <div class="logo-icon">SHR</div>
+        <span class="logo-text" data-i18n="brand">开发板商城</span>
+      </a>
+      <div class="search-box">
+        <input type="search" id="searchInput" data-i18n-placeholder="searchPlaceholder" placeholder="搜索开发板、模块、传感器…" autocomplete="off">
+        <button type="button" id="searchBtn" data-i18n="search">搜索</button>
+      </div>
+      <div class="header-actions">
+        <button class="header-cart" id="cartBtn" type="button" data-i18n-aria="cart" aria-label="购物车">
+          <svg class="header-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="20" r="1.4"></circle>
+            <circle cx="18" cy="20" r="1.4"></circle>
+            <path d="M3 4h2l2.2 11h11.3l1.8-7H7"></path>
+          </svg>
+          <span class="header-btn-text" data-i18n="cart">购物车</span>
+          <span class="cart-badge" id="cartBadge" style="display:none">0</span>
+        </button>
+        <button class="header-chat" id="chatLauncher" type="button" data-i18n-aria="chat" aria-label="客服">
+          <svg class="header-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 12a8 8 0 0 1 16 0"></path>
+            <path d="M4 12v3.5A2.5 2.5 0 0 0 6.5 18H8v-6H6.5A2.5 2.5 0 0 0 4 14.5"></path>
+            <path d="M20 12v3.5A2.5 2.5 0 0 1 17.5 18H16v-6h1.5A2.5 2.5 0 0 1 20 14.5"></path>
+            <path d="M13.5 18.5c0 1.2-.8 2.2-2 2.5"></path>
+          </svg>
+          <span class="header-btn-text" data-i18n="chat">客服</span>
+          <span class="chat-unread" id="chatUnread" style="display:none">1</span>
+        </button>
+        <button class="menu-toggle" id="menuToggle" type="button">☰</button>
+      </div>
+    </div>
+    <nav id="mainNav">
+      <a href="#products" class="active" data-i18n="navHome">首页</a>
+      <a href="#products" data-i18n="navAll">全部商品</a>
+      <a href="#services" data-i18n="navServices">服务保障</a>
+      <a href="#custom" data-i18n="customNav">支持定制</a>
+      <a href="#orders-help" data-i18n="navAfterSales">售后说明</a>
+    </nav>
+  </header>
+
+  <section id="products" class="products-section">
+    <div class="container">
+      <div class="section-bar">
+        <h2 data-i18n="productsTitle">商品分类</h2>
+        <div class="category-tabs" id="categoryTabs">
+          <button type="button" class="active" data-cat="all" data-i18n="catAll">全部</button>
+          <button type="button" data-cat="cat-mcu" data-i18n="catMcu">MCU 开发板</button>
+          <button type="button" data-cat="cat-iot" data-i18n="catIot">无线 IoT</button>
+          <button type="button" data-cat="cat-sbc" data-i18n="catSbc">单板计算机</button>
+          <button type="button" data-cat="cat-display" data-i18n="catDisplay">显示套件</button>
+          <button type="button" data-cat="cat-sensor" data-i18n="catSensor">传感器</button>
+        </div>
+      </div>
+      <div id="categorySections"></div>
+      <div class="products-grid" id="productsGrid" hidden></div>
+    </div>
+  </section>
+
+  <section id="services" class="services">
+    <div class="container services-grid">
+      <div class="service-item"><strong data-i18n="svc1Title">可选登录</strong><span data-i18n="svc1Desc">注册保存资料，或不登录直接购买</span></div>
+      <div class="service-item"><strong data-i18n="svc2Title">订单可查</strong><span data-i18n="svc2Desc">订单号 + 手机号查询购买记录</span></div>
+      <div class="service-item"><strong data-i18n="svc3Title">国际支付</strong><span data-i18n="svc3Desc">PayPal / 银行卡 / Apple Pay</span></div>
+      <div class="service-item"><strong data-i18n="svc4Title">售后保障</strong><span data-i18n="svc4Desc">签收后 7 天内质量问题可退换</span></div>
+    </div>
+  </section>
+
+  <section id="orders-help" class="orders-help">
+    <div class="container">
+      <h2 class="section-title" data-i18n="afterTitle">购买与售后</h2>
+      <p class="section-subtitle" data-i18n="afterSub">可注册登录方便保存信息，也可不登录直接购买。下单需填写收货人、手机与地址，系统生成订单号便于售后查询。</p>
+      <div class="help-steps">
+        <div class="help-step"><span>1</span><em data-i18n="step1">选购加入购物车</em></div>
+        <div class="help-step"><span>2</span><em data-i18n="step2">填写收货地址并支付</em></div>
+        <div class="help-step"><span>3</span><em data-i18n="step3">保存订单号凭证</em></div>
+        <div class="help-step"><span>4</span><em data-i18n="step4">售后用订单号+手机查询</em></div>
+      </div>
+      <article class="warranty-card" id="custom">
+        <h3 data-i18n="customTitle">支持定制</h3>
+        <p class="warranty-lead" data-i18n="customLead">页面上的商品为标准现货，可直接购买。如果接口、功能或外观和您的项目不一致，可以按需求定制，确认方案后再生产。</p>
+        <ul class="warranty-list">
+          <li data-i18n="customWhat">可定制内容：固件与按键逻辑、屏幕显示内容、供电与接口（如 Type-C、RJ、端子、排针）、丝印标识、外壳和安装方式。开发板、控制主板、显示套件和传感器模块都可以提出。</li>
+          <li data-i18n="customHow">如何提出：打开网站「客服」，写明用途、数量，以及希望保留和改动的部分。有接线图、尺寸或参考照片请一并发送。</li>
+          <li data-i18n="customConfirm">确认方式：我们会回复能否制作、改动范围和费用。在您确认之前，不会开始生产，也不会把现货订单直接改成定制规格。</li>
+          <li data-i18n="customTime">交期与费用：定制单独报价，交期以方案确认后的回复为准。页面上的「现货 24 小时发货」只适用于未改动的标准商品。</li>
+          <li data-i18n="customWarranty">质保说明：定制商品的质量问题仍按质保条款处理。样品确认之后再改需求，不属于质量问题。</li>
+        </ul>
+      </article>
+      <article class="warranty-card" id="warranty">
+        <h3 data-i18n="warrantyTitle">质保条款</h3>
+        <p class="warranty-lead" data-i18n="warrantyLead">收到货后，即日起 7 天内，如果有质量问题，可申请退货退款或者换货。</p>
+        <ul class="warranty-list">
+          <li data-i18n="warrantyPeriod">质保期限：自您签收货物之日起 7 个自然日。请在此期限内提出申请。</li>
+          <li data-i18n="warrantyScope">适用范围：功能故障、无法正常开机或使用、运输导致的损坏，或与商品页面描述明显不符等质量问题。</li>
+          <li data-i18n="warrantyHow">申请方式：请通过网站「客服」联系我们，并提供订单号、收货手机号、问题说明，以及能看清问题的照片或短视频。</li>
+          <li data-i18n="warrantyHandle">处理结果：经核实确属质量问题后，您可选择退货退款，或更换同等完好商品。</li>
+          <li data-i18n="warrantyShip">运费说明：因质量问题产生的退货、换货运费由卖家承担。</li>
+          <li data-i18n="warrantyNote">不在质保范围：超过 7 天未申请；人为损坏、进液、摔碰；私自拆改电路或固件；未按说明使用导致的故障。申请时请尽量保持原包装与配件完整，便于检测与换货。</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <footer>
+    <div class="footer-links">
+      <a href="#products" data-i18n="footerAll">全部商品</a>
+      <a href="#cat-mcu" data-i18n="navMcu">MCU 开发板</a>
+      <a href="#cat-iot" data-i18n="navIot">无线 IoT</a>
+      <a href="#orders-help" data-i18n="footerBuyGuide">购买说明</a>
+      <a href="#custom" data-i18n="customNav">支持定制</a>
+      <a href="#warranty" data-i18n="footerWarranty">质保条款</a>
+      <button type="button" class="link-btn" id="footerOrderBtn" data-i18n="orderLookup">订单查询</button>
+    </div>
+    <p class="footer-payments" data-i18n="footerPay">国际支付：PayPal · Visa / Mastercard · Apple Pay · Google Pay</p>
+    <p data-i18n="footerCopy">© 2026 开发板商城 · 可登录也可游客购买，订单凭证可查</p>
+  </footer>
+
+  <div class="modal-overlay" id="cartModal">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h3 data-i18n="cartTitle">购物车</h3>
+        <button class="modal-close" id="modalClose" type="button">&times;</button>
+      </div>
+      <div class="modal-body" id="cartBody"></div>
+      <div class="modal-footer">
+        <div class="cart-total"><span data-i18n="total">合计：$</span><span id="cartTotal">0.00</span></div>
+        <button class="btn checkout-btn" id="goCheckoutBtn" type="button" data-i18n="checkout">去结算</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="checkoutModal">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h3 data-i18n="checkoutTitle">确认订单</h3>
+        <button class="modal-close" id="checkoutClose" type="button">&times;</button>
+      </div>
+      <form class="modal-body checkout-form" id="checkoutForm">
+        <p class="checkout-hint" data-i18n="checkoutHint">可登录后自动填充资料，也可游客购买。请填写收货信息，下单后请保存订单号。</p>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="shipName" data-i18n="shipName">收货人 *</label>
+            <input type="text" id="shipName" required data-i18n-placeholder="namePh" placeholder="姓名">
+          </div>
+          <div class="form-group">
+            <label for="shipPhone" data-i18n="shipPhone">手机号 *</label>
+            <input type="tel" id="shipPhone" required data-i18n-placeholder="phonePh" placeholder="用于发货与订单查询" pattern="[\d\-\+\s]{6,20}">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="shipEmail" data-i18n="shipEmail">邮箱（选填）</label>
+          <input type="email" id="shipEmail" data-i18n-placeholder="emailPh" placeholder="用于接收订单通知">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="shipRegion" data-i18n="shipRegion">省 / 市 / 区 *</label>
+            <input type="text" id="shipRegion" required data-i18n-placeholder="regionPh" placeholder="如：广东省 深圳市 南山区">
+          </div>
+          <div class="form-group">
+            <label for="shipZip" data-i18n="shipZip">邮编（选填）</label>
+            <input type="text" id="shipZip" data-i18n-placeholder="zipPh" placeholder="邮编">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="shipAddress" data-i18n="shipAddress">详细地址 *</label>
+          <textarea id="shipAddress" required data-i18n-placeholder="addressPh" placeholder="街道、门牌号、公司名等" rows="2"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="shipNote" data-i18n="shipNote">备注（选填）</label>
+          <input type="text" id="shipNote" data-i18n-placeholder="notePh" placeholder="如：工作日送货">
+        </div>
+        <div class="payment-methods">
+          <div class="payment-label" data-i18n="payLabel">国际支付方式 *</div>
+          <div class="payment-options">
+            <label class="payment-option"><input type="radio" name="payMethod" value="PayPal" checked><span>PayPal</span></label>
+            <label class="payment-option"><input type="radio" name="payMethod" value="Visa / Mastercard"><span>Visa / Mastercard</span></label>
+            <label class="payment-option"><input type="radio" name="payMethod" value="Apple Pay"><span>Apple Pay</span></label>
+            <label class="payment-option"><input type="radio" name="payMethod" value="Google Pay"><span>Google Pay</span></label>
+          </div>
+        </div>
+        <div class="checkout-summary">
+          <span data-i18n="payDue">应付合计：$</span><strong id="checkoutTotal">0.00</strong>
+        </div>
+        <button type="submit" class="btn" style="width:100%" data-i18n="submitOrder">提交订单并支付</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="successModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 data-i18n="successTitle">下单成功</h3>
+        <button class="modal-close" id="successClose" type="button">&times;</button>
+      </div>
+      <div class="modal-body" id="successBody"></div>
+      <div class="modal-footer">
+        <button class="btn" id="successOk" type="button" data-i18n="done">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="lookupModal">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h3 data-i18n="lookupTitle">订单查询</h3>
+        <button class="modal-close" id="lookupClose" type="button">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="checkout-hint" data-i18n="lookupHint">请输入下单时的订单号与手机号（免登录）。</p>
+        <form id="lookupForm" class="lookup-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="lookupOrderId" data-i18n="orderId">订单号 *</label>
+              <input type="text" id="lookupOrderId" required data-i18n-placeholder="orderIdPh" placeholder="如 SHR2026…">
+            </div>
+            <div class="form-group">
+              <label for="lookupPhone" data-i18n="phone">手机号 *</label>
+              <input type="tel" id="lookupPhone" required data-i18n-placeholder="lookupPhonePh" placeholder="下单时填写的手机号">
+            </div>
+          </div>
+          <button type="submit" class="btn" style="width:100%" data-i18n="query">查询</button>
+        </form>
+        <div id="lookupResult" class="lookup-result" hidden></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="loginModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 data-i18n="loginTitle">登录</h3>
+        <button class="modal-close" id="loginClose" type="button">&times;</button>
+      </div>
+      <form class="modal-body checkout-form" id="loginForm">
+        <p class="checkout-hint" data-i18n="loginHint">登录后可查看我的仓库，并自动填充收货信息；也可不登录直接购买。</p>
+        <div class="form-group">
+          <label for="loginAccount" data-i18n="authAccount">邮箱或手机号 *</label>
+          <input type="text" id="loginAccount" required autocomplete="username" data-i18n-placeholder="authAccountPh" placeholder="注册邮箱或手机号">
+        </div>
+        <div class="form-group">
+          <label for="loginPassword" data-i18n="authPassword">密码 *</label>
+          <div class="password-field">
+            <input type="password" id="loginPassword" required minlength="6" autocomplete="current-password" data-i18n-placeholder="authPasswordPh" placeholder="至少 6 位">
+            <button type="button" class="password-toggle" data-password-toggle aria-pressed="false" aria-label="显示密码">
+              <svg class="pwd-ico pwd-ico-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              <svg class="pwd-ico pwd-ico-eyeoff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 10.6A3 3 0 0 0 13.4 13.4"></path><path d="M9.9 5.1A11 11 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-3.2 3.9"></path><path d="M6.1 6.1C3.7 7.8 2 12 2 12a18 18 0 0 0 7.2 5.9"></path></svg>
+              <span class="pwd-toggle-show" data-i18n="authShowPassword">显示</span>
+              <span class="pwd-toggle-hide" data-i18n="authHidePassword">隐藏</span>
+            </button>
+          </div>
+          <p class="auth-extra">
+            <button type="button" class="link-btn" id="forgotPasswordBtn" data-i18n="forgotPassword">忘记密码？</button>
+          </p>
+        </div>
+        <p class="auth-error" id="loginError" hidden></p>
+        <button type="submit" class="btn" style="width:100%" data-i18n="loginSubmit">登录</button>
+        <p class="auth-switch">
+          <span data-i18n="noAccount">还没有账号？</span>
+          <button type="button" class="link-btn" id="switchToRegister" data-i18n="goRegister">去注册</button>
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="registerModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 data-i18n="registerTitle">注册</h3>
+        <button class="modal-close" id="registerClose" type="button">&times;</button>
+      </div>
+      <form class="modal-body checkout-form" id="registerForm">
+        <p class="checkout-hint" data-i18n="registerHint">注册后即开通「我的仓库」，保存已购商品、收货地址和购物车。游客也可直接下单。</p>
+        <div class="form-group">
+          <label for="regName" data-i18n="authName">姓名 *</label>
+          <input type="text" id="regName" required autocomplete="name" data-i18n-placeholder="namePh" placeholder="姓名">
+        </div>
+        <div class="form-group">
+          <label for="regEmail" data-i18n="authEmail">邮箱 *</label>
+          <input type="email" id="regEmail" required autocomplete="email" data-i18n-placeholder="authEmailPh" placeholder="you@example.com">
+        </div>
+        <div class="form-group">
+          <label for="regPhone" data-i18n="authPhone">手机号 *</label>
+          <input type="tel" id="regPhone" required autocomplete="tel" data-i18n-placeholder="authPhoneRequiredPh" placeholder="用于找回密码与订单查询">
+        </div>
+        <div class="form-group">
+          <label for="regPassword" data-i18n="authPassword">密码 *</label>
+          <div class="password-field">
+            <input type="password" id="regPassword" required minlength="6" autocomplete="new-password" data-i18n-placeholder="authPasswordPh" placeholder="至少 6 位">
+            <button type="button" class="password-toggle" data-password-toggle aria-pressed="false" aria-label="显示密码">
+              <svg class="pwd-ico pwd-ico-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              <svg class="pwd-ico pwd-ico-eyeoff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 10.6A3 3 0 0 0 13.4 13.4"></path><path d="M9.9 5.1A11 11 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-3.2 3.9"></path><path d="M6.1 6.1C3.7 7.8 2 12 2 12a18 18 0 0 0 7.2 5.9"></path></svg>
+              <span class="pwd-toggle-show" data-i18n="authShowPassword">显示</span>
+              <span class="pwd-toggle-hide" data-i18n="authHidePassword">隐藏</span>
+            </button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="regPasswordConfirm" data-i18n="authPasswordConfirm">确认密码 *</label>
+          <div class="password-field">
+            <input type="password" id="regPasswordConfirm" required minlength="6" autocomplete="new-password" data-i18n-placeholder="authPasswordConfirmPh" placeholder="再输入一次密码">
+            <button type="button" class="password-toggle" data-password-toggle aria-pressed="false" aria-label="显示密码">
+              <svg class="pwd-ico pwd-ico-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              <svg class="pwd-ico pwd-ico-eyeoff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 10.6A3 3 0 0 0 13.4 13.4"></path><path d="M9.9 5.1A11 11 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-3.2 3.9"></path><path d="M6.1 6.1C3.7 7.8 2 12 2 12a18 18 0 0 0 7.2 5.9"></path></svg>
+              <span class="pwd-toggle-show" data-i18n="authShowPassword">显示</span>
+              <span class="pwd-toggle-hide" data-i18n="authHidePassword">隐藏</span>
+            </button>
+          </div>
+        </div>
+        <p class="auth-error" id="registerError" hidden></p>
+        <button type="submit" class="btn" style="width:100%" data-i18n="registerSubmit">创建账号</button>
+        <p class="auth-switch">
+          <span data-i18n="hasAccount">已有账号？</span>
+          <button type="button" class="link-btn" id="switchToLogin" data-i18n="goLogin">去登录</button>
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="forgotModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 data-i18n="forgotTitle">重置密码</h3>
+        <button class="modal-close" id="forgotClose" type="button">&times;</button>
+      </div>
+      <form class="modal-body checkout-form" id="forgotForm">
+        <p class="checkout-hint" data-i18n="forgotHint">填写注册时的邮箱或手机号，然后设置新密码。</p>
+        <div class="form-group">
+          <label for="forgotAccount" data-i18n="authAccount">邮箱或手机号 *</label>
+          <input type="text" id="forgotAccount" required autocomplete="username" data-i18n-placeholder="authAccountPh" placeholder="注册邮箱或手机号">
+        </div>
+        <div class="form-group">
+          <label for="forgotCurrentPassword" data-i18n="authCurrentPassword">原密码 *</label>
+          <div class="password-field">
+            <input type="password" id="forgotCurrentPassword" required minlength="6" autocomplete="current-password" data-i18n-placeholder="authCurrentPasswordPh" placeholder="请输入现在的密码">
+            <button type="button" class="password-toggle" data-password-toggle aria-pressed="false" aria-label="显示密码">
+              <svg class="pwd-ico pwd-ico-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              <svg class="pwd-ico pwd-ico-eyeoff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 10.6A3 3 0 0 0 13.4 13.4"></path><path d="M9.9 5.1A11 11 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-3.2 3.9"></path><path d="M6.1 6.1C3.7 7.8 2 12 2 12a18 18 0 0 0 7.2 5.9"></path></svg>
+              <span class="pwd-toggle-show" data-i18n="authShowPassword">显示</span>
+              <span class="pwd-toggle-hide" data-i18n="authHidePassword">隐藏</span>
+            </button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="forgotPassword" data-i18n="authNewPassword">新密码 *</label>
+          <div class="password-field">
+            <input type="password" id="forgotPassword" required minlength="6" autocomplete="new-password" data-i18n-placeholder="authPasswordPh" placeholder="至少 6 位">
+            <button type="button" class="password-toggle" data-password-toggle aria-pressed="false" aria-label="显示密码">
+              <svg class="pwd-ico pwd-ico-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              <svg class="pwd-ico pwd-ico-eyeoff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 10.6A3 3 0 0 0 13.4 13.4"></path><path d="M9.9 5.1A11 11 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-3.2 3.9"></path><path d="M6.1 6.1C3.7 7.8 2 12 2 12a18 18 0 0 0 7.2 5.9"></path></svg>
+              <span class="pwd-toggle-show" data-i18n="authShowPassword">显示</span>
+              <span class="pwd-toggle-hide" data-i18n="authHidePassword">隐藏</span>
+            </button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="forgotPasswordConfirm" data-i18n="authPasswordConfirm">确认密码 *</label>
+          <div class="password-field">
+            <input type="password" id="forgotPasswordConfirm" required minlength="6" autocomplete="new-password" data-i18n-placeholder="authPasswordConfirmPh" placeholder="再输入一次密码">
+            <button type="button" class="password-toggle" data-password-toggle aria-pressed="false" aria-label="显示密码">
+              <svg class="pwd-ico pwd-ico-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              <svg class="pwd-ico pwd-ico-eyeoff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 10.6A3 3 0 0 0 13.4 13.4"></path><path d="M9.9 5.1A11 11 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-3.2 3.9"></path><path d="M6.1 6.1C3.7 7.8 2 12 2 12a18 18 0 0 0 7.2 5.9"></path></svg>
+              <span class="pwd-toggle-show" data-i18n="authShowPassword">显示</span>
+              <span class="pwd-toggle-hide" data-i18n="authHidePassword">隐藏</span>
+            </button>
+          </div>
+        </div>
+        <p class="auth-error" id="forgotError" hidden></p>
+        <button type="submit" class="btn" style="width:100%" data-i18n="forgotSubmit">重置密码</button>
+        <p class="auth-switch">
+          <button type="button" class="link-btn" id="switchForgotToLogin" data-i18n="goLogin">去登录</button>
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <div class="chat-widget" id="chatWidget">
+    <div class="chat-panel" id="chatPanel" hidden>
+      <div class="chat-header" id="chatHeader">
+        <div class="chat-agent">
+          <div class="chat-avatar-wrap">
+            <div class="chat-avatar">客</div>
+            <span class="presence-dot" id="chatSellerDot" aria-hidden="true"></span>
+          </div>
+          <div>
+            <div class="chat-agent-name" data-i18n="chatName">开发板商城客服</div>
+            <div class="chat-agent-status" id="chatAgentStatus">离线</div>
+          </div>
+        </div>
+        <div class="chat-window-actions">
+          <button class="chat-win-btn" id="chatMin" type="button" title="最小化" aria-label="最小化">—</button>
+          <button class="chat-win-btn" id="chatMax" type="button" title="最大化" aria-label="最大化">□</button>
+          <button class="chat-win-btn chat-close" id="chatClose" type="button" title="关闭" aria-label="关闭">&times;</button>
+        </div>
+      </div>
+      <div class="chat-messages" id="chatMessages"></div>
+      <div class="chat-quick" id="chatQuick">
+        <button type="button" data-q="price" data-i18n="qPrice">产品价格</button>
+        <button type="button" data-q="ship" data-i18n="qShip">发货物流</button>
+        <button type="button" data-q="order" data-i18n="qOrder">订单查询</button>
+        <button type="button" data-q="warranty" data-i18n="qWarranty">质保条款</button>
+        <button type="button" data-q="human" data-i18n="qHuman">人工客服</button>
+      </div>
+      <form class="chat-input-row" id="chatForm">
+        <input type="text" id="chatInput" data-i18n-placeholder="chatPlaceholder" placeholder="输入消息..." autocomplete="off" maxlength="500" required>
+        <button type="submit" class="chat-send" data-i18n="send" data-i18n-aria="send">发送</button>
+      </form>
+      <span class="chat-resize n" data-resize="n"></span>
+      <span class="chat-resize s" data-resize="s"></span>
+      <span class="chat-resize e" data-resize="e"></span>
+      <span class="chat-resize w" data-resize="w"></span>
+      <span class="chat-resize ne" data-resize="ne"></span>
+      <span class="chat-resize nw" data-resize="nw"></span>
+      <span class="chat-resize se" data-resize="se"></span>
+      <span class="chat-resize sw" data-resize="sw"></span>
+    </div>
+    <button class="chat-mini-bar" id="chatMiniBar" type="button" hidden>
+      <span class="presence-dot" id="chatMiniDot" aria-hidden="true"></span>
+      <span data-i18n="chatName">开发板商城客服</span>
+    </button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="/js/i18n.js?v=20260926j"></script>
+  <script src="/js/auth.js?v=20260921c"></script>
+  <script src="/js/products-data.js?v=20260926g"></script>
+  <script src="/js/products-en.js?v=20260926h"></script>
+  <script src="/js/products-loader.js?v=20260920c"></script>
+  <script src="/js/app.js?v=20260920ab"></script>
+  <script src="/js/warehouse.js?v=20260926k"></script>
+  <script src="/js/chat.js?v=20260920w"></script>
+  <script src="/js/analytics.js?v=20260920k"></script>
+</body>
+</html>

@@ -378,14 +378,22 @@ async function submitOrder(e) {
   orders.unshift(order);
   saveOrders(orders);
 
+  let rejected = false;
   try {
-    await fetch("/api/orders", {
+    const res = await fetch("/api/orders", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(order),
     });
+    if (res.status === 400 || res.status === 403) rejected = true;
   } catch (_) {
-    /* ignore */
+    /* 网络不通时仍保留本地订单，方便客人记下订单号 */
+  }
+
+  if (rejected) {
+    saveOrders(loadOrders().filter((item) => item.id !== order.id));
+    showToast(t("orderSaveFailed"));
+    return;
   }
 
   cart = [];

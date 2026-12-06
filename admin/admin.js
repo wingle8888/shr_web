@@ -56,7 +56,7 @@ function openAdminDialog({ title, message, okText, cancelText, showCancel }) {
   return new Promise((resolve) => {
     const overlay = $("adminDialog");
     if (!overlay) {
-      resolve(window.confirm(message));
+      resolve(false);
       return;
     }
     if (dialogResolve) dialogResolve(false);
@@ -780,6 +780,17 @@ function renderAddressStats() {
         : `<tr><td colspan="6" class="admin-empty">暂无地址统计（有订单后按收货地址汇总）</td></tr>`;
 }
 
+function geoCodeName(code) {
+  const up = String(code || "").toUpperCase();
+  const key = up === "UK" ? "GB" : up;
+  if (!/^[A-Z]{2}$/.test(key)) return up || "未知地区";
+  try {
+    const name = new Intl.DisplayNames(["zh-CN"], { type: "region" }).of(key);
+    if (name && name.toUpperCase() !== key) return name;
+  } catch (_) {}
+  return up;
+}
+
 function lookupGeoRow(code) {
   const up = String(code || "").toUpperCase();
   const alts = up === "UK" ? ["UK", "GB"] : up === "GB" ? ["GB", "UK"] : [up];
@@ -794,7 +805,9 @@ function lookupGeoRow(code) {
   });
   return {
     code: rows[0].code,
-    name: rows[0].country || rows[0].name || up,
+    name: /[\u3400-\u9fff]/.test(String(rows[0].country || rows[0].name || ""))
+      ? rows[0].country || rows[0].name
+      : geoCodeName(rows[0].code || up),
     visits,
     orders,
     total: visits + orders,
@@ -930,7 +943,7 @@ function renderGeoVisitTime(row) {
   const last = formatVisitorLocalTime(row.lastAt, row.timezone);
   const first = formatVisitorLocalTime(row.firstAt, row.timezone);
   if (!last && !first) return "-";
-  const tz = String(row.timezone || "").trim();
+  const tz = String(row.timezoneLabel || row.timezone || "").trim();
   const bits = [escapeHtml(last || first)];
   if (first && last && first !== last) {
     bits.push(`<div class="admin-geo-time-sub">首次 ${escapeHtml(first)}</div>`);
@@ -978,6 +991,7 @@ function applyVisitCountriesToGeo() {
       lastAt,
       firstAt,
       timezone,
+      timezoneLabel: row.timezoneLabel || prev.timezoneLabel || "",
     });
   }
 
@@ -1007,6 +1021,7 @@ function applyVisitCountriesToGeo() {
       lastAt: row.lastAt,
       firstAt: row.firstAt,
       timezone: row.timezone,
+      timezoneLabel: row.timezoneLabel || "",
     });
   });
   prevMap.forEach((row, key) => {
@@ -1197,7 +1212,7 @@ function renderWorldMap() {
           ? `${row.name}（${row.code}）\n访问 ${row.visits || 0} · 下单 ${row.orders || 0} · 合计 ${row.total || 0}${
               row.detail ? `\n城市：${row.detail}` : ""
             }`
-          : `${code}：暂无记录`;
+          : `${geoCodeName(code)}：暂无记录`;
         if (tooltip && typeof tooltip.text === "function") tooltip.text(text);
       },
     });
@@ -2134,7 +2149,7 @@ $("loginForm").addEventListener("submit", async (e) => {
     switchTab("dashboard");
   } catch (err) {
     clearPass();
-    alert("登录失败：" + err.message);
+    adminAlert("登录失败：" + err.message);
     return;
   }
   try {
@@ -2142,7 +2157,7 @@ $("loginForm").addEventListener("submit", async (e) => {
     restoreProductEditor();
     startVisitLive();
   } catch (err) {
-    alert("已登录，但部分数据没有加载出来：" + err.message);
+    adminAlert("已登录，但部分数据没有加载出来：" + err.message);
   }
 });
 
@@ -2232,10 +2247,10 @@ $("adminTabs").addEventListener("click", (e) => {
 });
 
 $("refreshDashboard").addEventListener("click", () =>
-  Promise.all([loadOrdersBundle(), loadVisits()]).catch((e) => alert(e.message))
+  Promise.all([loadOrdersBundle(), loadVisits()]).catch((e) => adminAlert(e.message))
 );
 $("refreshGeo").addEventListener("click", () =>
-  loadOrdersBundle().catch((e) => alert(e.message))
+  loadOrdersBundle().catch((e) => adminAlert(e.message))
 );
 $("clearGeo").addEventListener("click", () => {
   clearGeoHistory().catch((err) => adminAlert(err.message));
@@ -2252,8 +2267,8 @@ document.addEventListener("visibilitychange", () => {
   if (state.currentTab === "orders") loadOrdersBundle().catch(() => {});
   if (state.currentTab === "chat") loadChatList().catch(() => {});
 });
-$("refreshOrders").addEventListener("click", () => loadOrdersBundle().catch((e) => alert(e.message)));
-$("refreshCustomers").addEventListener("click", () => loadOrdersBundle().catch((e) => alert(e.message)));
+$("refreshOrders").addEventListener("click", () => loadOrdersBundle().catch((e) => adminAlert(e.message)));
+$("refreshCustomers").addEventListener("click", () => loadOrdersBundle().catch((e) => adminAlert(e.message)));
 $("refreshProducts").addEventListener("click", async (e) => {
   e.preventDefault();
   const editId = activeEditId();
@@ -2271,10 +2286,10 @@ $("refreshProducts").addEventListener("click", async (e) => {
     }
     syncEditMode();
   } catch (err) {
-    alert(err.message);
+    adminAlert(err.message);
   }
 });
-$("refreshUsers").addEventListener("click", () => loadUsers().catch((e) => alert(e.message)));
+$("refreshUsers").addEventListener("click", () => loadUsers().catch((e) => adminAlert(e.message)));
 $("refreshUsersTop").addEventListener("click", () => loadUsers().catch((e) => adminAlert(e.message)));
 $("clearUsers").addEventListener("click", () => {
   clearUsersHistory().catch((err) => adminAlert(err.message));
@@ -2293,7 +2308,7 @@ $("loginsTable").addEventListener("click", (e) => {
   if (!btn) return;
   deleteLogin(btn.dataset.delLogin).catch((err) => adminAlert(err.message));
 });
-$("refreshChat").addEventListener("click", () => loadChatList().catch((e) => alert(e.message)));
+$("refreshChat").addEventListener("click", () => loadChatList().catch((e) => adminAlert(e.message)));
 
 $("autoReplyForm").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -2317,7 +2332,7 @@ $("autoReplyForm").addEventListener("submit", async (e) => {
     if (status) {
       status.className = "admin-status error";
       status.textContent = err.message;
-    } else alert(err.message);
+    } else adminAlert(err.message);
   }
 });
 
@@ -2361,7 +2376,7 @@ $("adminChatForm").addEventListener("submit", async (e) => {
     $("adminChatInput").value = "";
     await openChatThread(state.activeChatVisitorId);
   } catch (err) {
-    alert(err.message);
+    adminAlert(err.message);
   } finally {
     $("adminChatSend").disabled = false;
   }
@@ -2375,7 +2390,7 @@ $("importLocalUsers").addEventListener("click", async () => {
     local = [];
   }
   if (!local.length) {
-    alert("本机没有可同步的注册账号。\n\n若是在手机上注册的：请用【同一部手机】打开后台，再点「同步本机注册」；或把手机上的同步码粘贴到上方导入。");
+    adminAlert("本机没有可同步的注册账号。\n\n若是在手机上注册的：请用【同一部手机】打开后台，再点「同步本机注册」；或把手机上的同步码粘贴到上方导入。");
     return;
   }
   try {
@@ -2396,16 +2411,16 @@ $("importLocalUsers").addEventListener("click", async () => {
       }),
     });
     await loadUsers();
-    alert(`已同步 ${local.length} 个本机注册账号到后台`);
+    adminAlert(`已同步 ${local.length} 个本机注册账号到后台`);
   } catch (err) {
-    alert(err.message);
+    adminAlert(err.message);
   }
 });
 
 $("importSyncCodeBtn").addEventListener("click", async () => {
   const code = ($("userSyncCode").value || "").trim();
   if (!code) {
-    alert("请先粘贴手机上的同步码");
+    adminAlert("请先粘贴手机上的同步码");
     return;
   }
   let users = [];
@@ -2417,11 +2432,11 @@ $("importSyncCodeBtn").addEventListener("click", async () => {
       users = data.users || [];
     }
   } catch (err) {
-    alert("同步码无效，请重新复制");
+    adminAlert("同步码无效，请重新复制");
     return;
   }
   if (!users.length) {
-    alert("同步码里没有用户");
+    adminAlert("同步码里没有用户");
     return;
   }
   try {
@@ -2431,12 +2446,12 @@ $("importSyncCodeBtn").addEventListener("click", async () => {
     });
     $("userSyncCode").value = "";
     await loadUsers();
-    alert(`已导入 ${users.length} 个注册账号`);
+    adminAlert(`已导入 ${users.length} 个注册账号`);
   } catch (err) {
-    alert(err.message);
+    adminAlert(err.message);
   }
 });
-$("refreshDocs").addEventListener("click", () => refreshList().catch((e) => alert(e.message)));
+$("refreshDocs").addEventListener("click", () => refreshList().catch((e) => adminAlert(e.message)));
 
 $("productResetBtn").addEventListener("click", async () => {
   if (!(await adminConfirm("确定清空产品表单中已填写的内容？未保存的修改会丢失。", "清空表单"))) return;
@@ -2611,7 +2626,7 @@ async function setSelectedHidden(hidden) {
     if (hint) hint.textContent = hidden ? `已下架 ${ids.length} 件` : `已上架 ${ids.length} 件`;
   } catch (err) {
     if (hint) hint.textContent = err.message;
-    else alert(err.message);
+    else adminAlert(err.message);
   }
 }
 
@@ -2644,7 +2659,7 @@ async function deleteSelectedProducts(ids) {
     if (hint) hint.textContent = `已删除 ${list.length} 件`;
   } catch (err) {
     if (hint) hint.textContent = err.message;
-    else alert(err.message);
+    else adminAlert(err.message);
   }
 }
 
@@ -2827,7 +2842,7 @@ $("galleryList").addEventListener("click", async (e) => {
     if (data.images) state.galleries[state.galleryProductId] = data.images;
     await loadProductsBundle();
   } catch (err) {
-    alert(err.message);
+    adminAlert(err.message);
   }
 });
 
@@ -2849,7 +2864,7 @@ $("productsTable").addEventListener("click", async (e) => {
       });
       await loadProductsBundle();
     } catch (err) {
-      alert(err.message);
+      adminAlert(err.message);
     }
     return;
   }
@@ -2911,7 +2926,7 @@ $("importLocalOrders").addEventListener("click", async () => {
     local = [];
   }
   if (!local.length) {
-    alert("本机没有可同步的订单");
+    adminAlert("本机没有可同步的订单");
     return;
   }
   try {
@@ -2920,9 +2935,9 @@ $("importLocalOrders").addEventListener("click", async () => {
       body: JSON.stringify({ action: "import", orders: local }),
     });
     await loadOrdersBundle();
-    alert(`已同步 ${local.length} 条本机订单`);
+    adminAlert(`已同步 ${local.length} 条本机订单`);
   } catch (err) {
-    alert(err.message);
+    adminAlert(err.message);
   }
 });
 
@@ -2981,7 +2996,7 @@ $("fileList").addEventListener("click", async (e) => {
     });
     await refreshList();
   } catch (err) {
-    alert(err.message);
+    adminAlert(err.message);
   }
 });
 

@@ -1222,9 +1222,9 @@
 
 @media (max-width: 700px) {
   .admin-dialog {
-    align-items: flex-start;
-    padding-top: 18px;
-    padding-bottom: 24px;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
   }
 }
 

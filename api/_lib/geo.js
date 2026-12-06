@@ -1,3 +1,5 @@
+const { localizeGeoName, timezoneLabel } = require("./geo-zh");
+
 const COUNTRY_ZH = {
   CN: "中国",
   HK: "中国香港",
@@ -319,7 +321,8 @@ function formatPlaceLabel(place, extras) {
     unique.push(part);
   });
   if (unique.length) return unique.join(" · ");
-  if (place.timezone) return String(place.timezone);
+  if (place.timezoneLabel) return String(place.timezoneLabel);
+  if (place.timezone) return timezoneLabel(place.timezone);
   return "";
 }
 
@@ -352,20 +355,41 @@ function normalizeGeoKey(key) {
 function compactPlace(raw) {
   const src = raw && typeof raw === "object" ? raw : {};
   const countryCode = normalizeCountryCode(src.countryCode || src.code) || "UN";
+  const countryStored = clean(src.country || src.countryName || src.name);
   const country =
-    clean(src.country || src.countryName || src.name) ||
-    (countryCode === "UN" ? "未知地区" : countryName(countryCode) || countryCode);
-  const region = regionName(countryCode, src.region, src.regionCode);
-  const city = cityName(countryCode, src.city);
+    countryCode === "UN"
+      ? countryStored || "未知地区"
+      : countryName(countryCode) || localizeGeoName(countryStored) || countryStored || countryCode;
+  const regionStored = regionName(countryCode, src.region, src.regionCode);
+  const cityStored = cityName(countryCode, src.city);
+  const region = localizeGeoName(regionStored, "region");
+  const city = localizeGeoName(cityStored, "city");
   const postalCode = clean(src.postalCode || src.zip || src.postal).slice(0, 16);
   const street = clean(src.street || src.address).slice(0, 80);
   const timezone = clean(src.timezone).slice(0, 80);
-  const key = [countryCode, region, city].join("|");
+  const zoneLabel = timezoneLabel(timezone);
+  const key = [countryCode, regionStored, cityStored].join("|");
   const label =
-    formatPlaceLabel({ country, region, city, timezone }, street ? [street] : []) ||
+    formatPlaceLabel(
+      { country, region, city, timezone, timezoneLabel: zoneLabel },
+      street ? [street] : []
+    ) ||
     country ||
     countryCode;
-  return { countryCode, country, region, city, postalCode, street, timezone, key, label };
+  return {
+    countryCode,
+    country,
+    region,
+    city,
+    regionStored,
+    cityStored,
+    postalCode,
+    street,
+    timezone,
+    timezoneLabel: zoneLabel,
+    key,
+    label,
+  };
 }
 
 function resolveOrderPlace(order) {
@@ -405,6 +429,7 @@ function buildGeoStats(visitInput, orders) {
         city: compact.city,
         postalCode: compact.postalCode,
         timezone: compact.timezone,
+        timezoneLabel: compact.timezoneLabel,
         label: compact.label,
         streets: [],
         visits: 0,
@@ -416,6 +441,7 @@ function buildGeoStats(visitInput, orders) {
     }
     const item = map.get(compact.key);
     if (compact.timezone && !item.timezone) item.timezone = compact.timezone;
+    if (compact.timezoneLabel && !item.timezoneLabel) item.timezoneLabel = compact.timezoneLabel;
     if (compact.street && !item.streets.includes(compact.street) && item.streets.length < 3) {
       item.streets.push(compact.street);
       item.label = formatPlaceLabel(item, item.streets);
@@ -539,6 +565,7 @@ module.exports = {
   earlierIso,
   normalizeGeoKey,
   countryName,
+  timezoneLabel,
   normalizeCountryCode,
   inferCountryFromText,
   resolveOrderCountry,

@@ -11,6 +11,39 @@
     return window.I18N ? window.I18N.t(key, vars) : key;
   }
 
+  function askConfirm(message) {
+    return new Promise((resolve) => {
+      const overlay = document.createElement("div");
+      overlay.className = "modal-overlay show site-dialog";
+      overlay.innerHTML = `
+        <div class="modal site-dialog-card" role="dialog" aria-modal="true">
+          <div class="modal-header"><h3>${escapeHtml(t("dialogTitle"))}</h3></div>
+          <div class="modal-body"><p class="site-dialog-message">${escapeHtml(message)}</p></div>
+          <div class="modal-footer">
+            <button type="button" class="link-btn" data-dialog-cancel>${escapeHtml(t("cancel"))}</button>
+            <button type="button" class="btn" data-dialog-ok>${escapeHtml(t("dialogOk"))}</button>
+          </div>
+        </div>`;
+      const finish = (ok) => {
+        document.removeEventListener("keydown", onKey);
+        overlay.remove();
+        resolve(ok);
+      };
+      const onKey = (e) => {
+        if (e.key === "Escape") finish(false);
+        if (e.key === "Enter") finish(true);
+      };
+      overlay.addEventListener("click", (e) => {
+        if (e.target === overlay || e.target.closest("[data-dialog-cancel]")) finish(false);
+        else if (e.target.closest("[data-dialog-ok]")) finish(true);
+      });
+      document.addEventListener("keydown", onKey);
+      document.body.appendChild(overlay);
+      const ok = overlay.querySelector("[data-dialog-ok]");
+      if (ok) ok.focus();
+    });
+  }
+
   function escapeHtml(str) {
     return String(str)
       .replace(/&/g, "&amp;")
@@ -441,12 +474,16 @@
     document.getElementById("whOrderList").addEventListener("click", (e) => {
       const receive = e.target.closest("[data-wh-receive]");
       if (receive) {
-        if (window.confirm(t("warehouseConfirmReceiveAsk"))) orderAction("receive", receive.getAttribute("data-wh-receive"));
+        askConfirm(t("warehouseConfirmReceiveAsk")).then((ok) => {
+          if (ok) orderAction("receive", receive.getAttribute("data-wh-receive"));
+        });
         return;
       }
       const refund = e.target.closest("[data-wh-refund]");
-      if (refund && window.confirm(t("warehouseRefundAsk"))) {
-        orderAction("refund", refund.getAttribute("data-wh-refund"));
+      if (refund) {
+        askConfirm(t("warehouseRefundAsk")).then((ok) => {
+          if (ok) orderAction("refund", refund.getAttribute("data-wh-refund"));
+        });
         return;
       }
       const copy = e.target.closest("[data-wh-copy]");
@@ -500,7 +537,7 @@
         return;
       }
       if (del) {
-        if (!window.confirm(t("warehouseDeleteAddressConfirm"))) return;
+        if (!(await askConfirm(t("warehouseDeleteAddressConfirm")))) return;
         await window.Warehouse.removeAddress(del.getAttribute("data-wh-del"));
         renderAddresses();
         return;

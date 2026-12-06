@@ -1195,6 +1195,31 @@ footer {
   display: flex;
 }
 
+.site-dialog.modal-overlay {
+  align-items: center;
+  justify-content: center;
+  z-index: 4000;
+}
+
+.site-dialog .modal {
+  max-width: min(420px, 100%);
+  max-height: min(80vh, 480px);
+  margin: 0;
+  overflow: hidden;
+}
+
+.site-dialog-message {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.site-dialog .modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
 .modal {
   width: 100%;
   max-width: min(440px, 100%);

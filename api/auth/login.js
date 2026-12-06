@@ -28,11 +28,12 @@ async function handleReset(req, res, body) {
   }
 
   const account = accountFrom(body);
+  const currentPassword = String(body.currentPassword || "");
   const password = String(body.password || "");
   const passwordConfirm = String(body.passwordConfirm != null ? body.passwordConfirm : password);
 
-  if (!account || !password) {
-    sendJson(res, 400, { ok: false, error: "account and password required" });
+  if (!account || !currentPassword || !password) {
+    sendJson(res, 400, { ok: false, error: "account, current password and new password required" });
     return;
   }
   if (password !== passwordConfirm) {
@@ -55,6 +56,10 @@ async function handleReset(req, res, body) {
     const idx = users.findIndex((u) => u && (u.id === user.id || u.email === user.email));
     if (idx < 0) {
       sendJson(res, 400, { ok: false, error: "account not found" });
+      return;
+    }
+    if (!verifyPassword(currentPassword, user.salt, user.hash)) {
+      sendJson(res, 401, { ok: false, error: "wrong current password" });
       return;
     }
 

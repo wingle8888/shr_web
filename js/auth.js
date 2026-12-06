@@ -302,9 +302,13 @@
     return sessionSync;
   }
 
-  async function resetLocal({ email, phone, account, password }) {
+  async function resetLocal({ email, phone, account, password, currentPassword }) {
     const user = findLocalUser(account || email || phone);
     if (!user) throw new Error("account not found");
+    const current = String(currentPassword || "");
+    if (!current) throw new Error("current password required");
+    const currentHash = await sha256(`shr:${user.email}:${current}`);
+    if (user.hash !== currentHash) throw new Error("wrong current password");
     const users = localUsers();
     const idx = users.findIndex((u) => u && u.email === user.email);
     if (idx < 0) throw new Error("account not found");
@@ -332,6 +336,7 @@
         msg.includes("required") ||
         msg.includes("not found") ||
         msg.includes("no phone") ||
+        msg.includes("wrong current") ||
         msg.includes("storage")
       ) {
         throw err;
@@ -350,6 +355,7 @@
     if (msg.includes("mismatch") && msg.includes("password")) return "authPwdMismatch";
     if (msg.includes("short")) return "authPwdShort";
     if (msg.includes("invalid email")) return "authEmailInvalid";
+    if (msg.includes("wrong current")) return "authWrongCurrent";
     if (msg.includes("account not found")) return "authAccountNotFound";
     if (msg.includes("no phone")) return "authNoPhone";
     if (msg.includes("phone mismatch")) return "authPhoneMismatch";
@@ -603,17 +609,20 @@
         const accountEl = document.getElementById("forgotAccount") || document.getElementById("forgotEmail");
         const account = accountEl ? accountEl.value.trim() : "";
         const phoneEl = document.getElementById("forgotPhone");
+        const currentPasswordEl = document.getElementById("forgotCurrentPassword");
+        const currentPassword = currentPasswordEl ? currentPasswordEl.value : "";
         const password = document.getElementById("forgotPassword").value;
         const passwordConfirm = document.getElementById("forgotPasswordConfirm").value;
         const errEl = document.getElementById("forgotError");
         if (errEl) errEl.hidden = true;
         try {
-          if (!account) throw new Error("required");
+          if (!account || !currentPassword) throw new Error("required");
           if (password !== passwordConfirm) throw new Error("password mismatch");
           await resetPassword({
             account,
             email: account,
             phone: phoneEl ? phoneEl.value.trim() : "",
+            currentPassword,
             password,
             passwordConfirm,
           });

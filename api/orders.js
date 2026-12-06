@@ -1,4 +1,4 @@
-const { readOrders, writeOrders, findOrder } = require("./_lib/orders-store");
+const { readOrders, writeOrders, findOrder, normalizePhone } = require("./_lib/orders-store");
 const { readRegisterPlace, inferCountryFromText, countryName, normalizeCountryCode } = require("./_lib/geo");
 
 module.exports = async function handler(req, res) {
@@ -28,6 +28,12 @@ module.exports = async function handler(req, res) {
       res.end(JSON.stringify({ ok: false, error: "missing fields" }));
       return;
     }
+    const incomingPhone = normalizePhone(body.shipping.phone);
+    if (!incomingPhone) {
+      res.statusCode = 400;
+      res.end(JSON.stringify({ ok: false, error: "phone required" }));
+      return;
+    }
     try {
       try {
         const place = readRegisterPlace(req, body);
@@ -44,9 +50,20 @@ module.exports = async function handler(req, res) {
         if (place) body.place = place;
       } catch (_) {}
       const orders = await readOrders();
-      const idx = orders.findIndex((o) => String(o.id) === String(body.id));
-      if (idx >= 0) orders[idx] = body;
-      else orders.unshift(body);
+      const incomingId = String(body.id).toUpperCase();
+      const idx = orders.findIndex((o) => String(o.id).toUpperCase() === incomingId);
+      if (idx >= 0) {
+        const storedPhone = normalizePhone(orders[idx].shipping && orders[idx].shipping.phone);
+        if (!storedPhone || storedPhone !== incomingPhone) {
+          res.statusCode = 403;
+          res.setHeader("Content-Type", "application/json");
+          res.end(JSON.stringify({ ok: false, error: "phone mismatch" }));
+          return;
+        }
+        body.id = orders[idx].id;
+        body.createdAt = orders[idx].createdAt || body.createdAt;
+        orders[idx] = body;
+      } else orders.unshift(body);
       await writeOrders(orders);
     } catch (err) {
       res.statusCode = err && err.code === "BLOB_MISSING" ? 503 : 500;

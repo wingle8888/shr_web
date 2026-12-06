@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const { readJsonStore, writeJsonStore, hasBlob } = require("./blob-store");
 const { getCatalogStub } = require("./runtime-env");
-const { normalizeCountryCode, countryName, compactPlace, laterIso, earlierIso, normalizeGeoKey } = require("./geo");
+const { normalizeCountryCode, countryName, compactPlace, laterIso, earlierIso, normalizeGeoKey, timezoneLabel } = require("./geo");
 
 const DATA_FILE = path.join(process.cwd(), "data", "visits.json");
 const TMP_FILE = path.join("/tmp", "shr-visits.json");
@@ -199,8 +199,8 @@ function mergePlaceDay(a, b) {
       uvIds: Array.from(uvSet).slice(-MAX_UV_IDS),
       countryCode: compact.countryCode,
       country: compact.country || rb.country || ra.country || "",
-      region: compact.region || rb.region || ra.region || "",
-      city: compact.city || rb.city || ra.city || "",
+      region: compact.regionStored || rb.region || ra.region || "",
+      city: compact.cityStored || rb.city || ra.city || "",
       postalCode: compact.postalCode || rb.postalCode || ra.postalCode || "",
       timezone: (laterIso(ra.lastAt, rb.lastAt) === String(rb.lastAt || "") ? rb.timezone : ra.timezone) || rb.timezone || ra.timezone || compact.timezone || "",
       lastAt: laterIso(ra.lastAt, rb.lastAt),
@@ -236,14 +236,22 @@ const MAX_PLACES = 400;
 function bumpPlace(row, place, visitorId, meta) {
   const compact = compactPlace(place);
   if (!compact.countryCode || compact.countryCode === "UN") return;
-  if (!compact.region && !compact.city) return;
+  if (!compact.regionStored && !compact.cityStored) return;
   if (!row.places || typeof row.places !== "object") row.places = {};
   const key = compact.key;
   if (!row.places[key] && Object.keys(row.places).length >= MAX_PLACES) return;
   const prev =
     row.places[key] && typeof row.places[key] === "object"
       ? row.places[key]
-      : { pv: 0, uvIds: [], countryCode: compact.countryCode, country: compact.country, region: compact.region, city: compact.city, label: compact.label };
+      : {
+          pv: 0,
+          uvIds: [],
+          countryCode: compact.countryCode,
+          country: compact.country,
+          region: compact.regionStored,
+          city: compact.cityStored,
+          label: compact.label,
+        };
   prev.pv = (Number(prev.pv) || 0) + 1;
   if (!Array.isArray(prev.uvIds)) prev.uvIds = [];
   const vid = String(visitorId || "").slice(0, 64);
@@ -254,8 +262,8 @@ function bumpPlace(row, place, visitorId, meta) {
   const at = (meta && meta.at) || new Date().toISOString();
   prev.countryCode = compact.countryCode;
   prev.country = compact.country || prev.country;
-  prev.region = compact.region || prev.region;
-  prev.city = compact.city || prev.city;
+  prev.region = compact.regionStored || prev.region;
+  prev.city = compact.cityStored || prev.city;
   prev.label = compact.label || prev.label;
   prev.lastAt = laterIso(prev.lastAt, at);
   prev.firstAt = earlierIso(prev.firstAt, at) || at;
@@ -285,7 +293,16 @@ function extractVisitCountries(daysMap, resetAt) {
     });
   });
   return Object.values(by)
-    .map((row) => ({ code: row.code, name: row.name, pv: row.pv, uv: row.uvSet.size, lastAt: row.lastAt, firstAt: row.firstAt, timezone: row.timezone }))
+    .map((row) => ({
+      code: row.code,
+      name: row.name,
+      pv: row.pv,
+      uv: row.uvSet.size,
+      lastAt: row.lastAt,
+      firstAt: row.firstAt,
+      timezone: row.timezone,
+      timezoneLabel: timezoneLabel(row.timezone),
+    }))
     .sort((a, b) => b.pv - a.pv);
 }
 
@@ -345,6 +362,7 @@ function extractVisitPlaces(daysMap, resetAt) {
       lastAt: row.lastAt,
       firstAt: row.firstAt,
       timezone: row.timezone,
+      timezoneLabel: timezoneLabel(row.timezone),
       pv: row.pv,
       uv: row.uvSet.size,
     }))

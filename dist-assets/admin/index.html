@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>商城控制台 - 开发板商城</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Orbitron:wght@500;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css?v=20260927c">
+  <link rel="stylesheet" href="/admin/admin.css?v=20261206b">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/jsvectormap@1.6.0/dist/jsvectormap.min.css">
+</head>
+<body class="admin-body">
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="admin-wrap admin-wrap-wide">
+    <header class="admin-header">
+      <a href="/" class="logo">
+        <div class="logo-icon">SHR</div>
+        <span class="logo-text">商城控制台</span>
+      </a>
+      <div class="admin-header-actions">
+        <button type="button" class="link-btn" id="passwordBtn" hidden>修改密码</button>
+        <button type="button" class="link-btn" id="logoutBtn" hidden>退出</button>
+        <a class="header-cart" href="/">返回商城</a>
+      </div>
+    </header>
+
+    <section class="admin-card" id="loginCard">
+      <h1>商城控制台</h1>
+      <p class="admin-tip">登录后可查看数据总览、全球地址统计（世界地图）、上传产品与资料，管理订单、客户与注册用户。</p>
+      <div class="admin-client-box">
+        <strong>需要独立打开的客户端？</strong>
+        <p>电脑下载 Windows 商城控制台，手机下载 Android 安装包，安装后点开即可进入。</p>
+        <div class="admin-client-actions">
+          <a class="btn" href="/client/">下载商城控制台</a>
+          <a class="link-btn" href="/client/商城控制台.apk" download>下载 Android 安装包</a>
+          <a class="link-btn" href="/client/商城控制台.vbs" download>Windows 启动器</a>
+        </div>
+      </div>
+      <form id="loginForm">
+        <label for="adminPassword">后台密码</label>
+        <div class="password-field">
+          <input type="password" id="adminPassword" required placeholder="请输入后台密码" autocomplete="current-password">
+          <button type="button" class="password-toggle" data-password-toggle aria-pressed="false" aria-label="显示密码">
+            <svg class="pwd-ico pwd-ico-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            <svg class="pwd-ico pwd-ico-eyeoff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 10.6A3 3 0 0 0 13.4 13.4"></path><path d="M9.9 5.1A11 11 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-3.2 3.9"></path><path d="M6.1 6.1C3.7 7.8 2 12 2 12a18 18 0 0 0 7.2 5.9"></path></svg>
+            <span class="pwd-toggle-show">显示</span>
+            <span class="pwd-toggle-hide">隐藏</span>
+          </button>
+        </div>
+        <button class="btn" type="submit" style="width:100%;margin-top:12px">进入商城控制台</button>
+      </form>
+      <p class="admin-hint">登录后可在右上角修改密码（网页后台、Windows 和 Android 客户端通用）。</p>
+    </section>
+
+    <section id="panelCard" hidden>
+      <nav class="admin-tabs" id="adminTabs">
+        <button type="button" class="admin-tab active" data-tab="dashboard">数据总览</button>
+        <button type="button" class="admin-tab" data-tab="geo">全球地址</button>
+        <button type="button" class="admin-tab" data-tab="products">产品</button>
+        <button type="button" class="admin-tab" data-tab="docs">资料</button>
+        <button type="button" class="admin-tab" data-tab="orders">订单 <span class="admin-tab-badge" id="ordersTabBadge" hidden>0</span></button>
+        <button type="button" class="admin-tab" data-tab="customers">客户资料</button>
+        <button type="button" class="admin-tab" data-tab="chat">客服 <span class="admin-tab-badge" id="chatTabBadge" hidden>0</span></button>
+        <button type="button" class="admin-tab" data-tab="users">注册资料</button>
+        <button type="button" class="admin-tab" data-tab="logins">登录历史</button>
+      </nav>
+
+      <div class="admin-tab-panel active" id="tab-dashboard">
+        <div class="admin-card">
+          <div class="admin-panel-head">
+            <h1>数据总览 <span class="admin-live-dot" id="visitLiveDot" title="每 15 秒刷新今日访问">实时</span></h1>
+            <div class="admin-inline-actions">
+              <span class="admin-hint" id="visitUpdatedAt"></span>
+              <button type="button" class="link-btn" id="refreshDashboard">刷新</button>
+            </div>
+          </div>
+          <div class="admin-stats" id="statsCards"></div>
+
+          <h2 class="admin-sub">访问量图表</h2>
+          <div class="admin-chart-grid">
+            <div class="admin-chart-card">
+              <h3>近 30 日访问量</h3>
+              <canvas id="dailyVisitChart" height="220"></canvas>
+            </div>
+            <div class="admin-chart-card">
+              <h3>近 12 月访问量</h3>
+              <canvas id="monthlyVisitChart" height="220"></canvas>
+            </div>
+          </div>
+
+          <h2 class="admin-sub">按月销售汇总</h2>
+          <div class="admin-table-wrap">
+            <table class="admin-table" id="monthlyTable">
+              <thead>
+                <tr><th>月份</th><th>订单数</th><th>件数</th><th>销售额 ($)</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-tab-panel" id="tab-geo">
+        <div class="admin-card">
+          <div class="admin-panel-head">
+            <h1>全球地址统计</h1>
+            <div class="admin-inline-actions">
+              <button type="button" class="link-btn" id="refreshGeo">刷新</button>
+              <button type="button" class="link-btn danger" id="clearGeo">清空</button>
+            </div>
+          </div>
+          <p class="admin-tip">世界地图按国家着色；下方明细按国家分组，访问量多的国家排在前面，同一国家内也按访问次数排序。可删除指定地址，或清空全部地址统计（不影响日访问量）。</p>
+          <div class="admin-geo-legend">
+            <span>少</span>
+            <span class="admin-geo-legend-bar" aria-hidden="true"></span>
+            <span>多</span>
+            <span class="admin-hint" id="geoSummary"></span>
+          </div>
+          <div class="admin-world-map" id="geoWorldMap"></div>
+          <h2 class="admin-sub">按国家分组的地址明细</h2>
+          <div class="admin-table-wrap">
+            <table class="admin-table" id="geoStatsTable">
+              <thead>
+                <tr>
+                  <th>详细地址</th>
+                  <th>访问时间</th>
+                  <th>访问次数</th>
+                  <th>独立访客</th>
+                  <th>下单次数</th>
+                  <th>合计</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-tab-panel" id="tab-products">
+        <div class="admin-card">
+          <div class="admin-panel-head">
+            <h1>产品管理</h1>
+            <button type="button" class="link-btn" id="refreshProducts">刷新</button>
+          </div>
+          <p class="admin-tip">可新增产品。在下方商品一览中点「编辑」，可修改图片、说明、价格和其他资料。点「刷新」只更新列表，不会退出正在进行的编辑，保存时仍会更新该产品。要改为上传新产品，请先点「清空表单」。勾选后可下架，下架后商城不再展示。</p>
+          <form id="productForm" class="admin-upload">
+            <input type="hidden" id="editProductId" value="">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="prodName">产品名称 *</label>
+                <input type="text" id="prodName" required placeholder="如：STM32G431 核心板">
+              </div>
+              <div class="form-group">
+                <label for="prodPrice">价格 (USD) *</label>
+                <input type="number" id="prodPrice" required min="0" step="0.01" placeholder="9.99">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="prodCategory">分类 *</label>
+                <select id="prodCategory" required>
+                  <option value="cat-mcu">MCU 开发板</option>
+                  <option value="cat-iot">无线 IoT</option>
+                  <option value="cat-sbc">单板计算机</option>
+                  <option value="cat-display">显示套件</option>
+                  <option value="cat-sensor">传感器</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="prodTag">标签</label>
+                <input type="text" id="prodTag" placeholder="新品 / 热卖 / 推荐">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="prodImgFile">产品图片</label>
+              <input type="file" id="prodImgFile" accept="image/jpeg,image/png,image/webp,image/gif">
+              <img class="admin-img-preview" id="prodImgPreview" alt="预览" hidden>
+            </div>
+            <div class="form-group">
+              <label for="prodImg">或图片地址</label>
+              <input type="text" id="prodImg" placeholder="/images/stm32.jpg 或已上传图片">
+            </div>
+            <div class="form-group">
+              <label for="prodImgCaption">主图文字说明</label>
+              <textarea id="prodImgCaption" rows="2" maxlength="200" placeholder="显示在商品详情页主图下方，例如：正面实拍 / 接口特写"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="prodDesc">一句话简介 *</label>
+              <input type="text" id="prodDesc" required placeholder="简短卖点">
+            </div>
+            <div class="form-group">
+              <label for="prodIntro">详细介绍</label>
+              <textarea id="prodIntro" rows="3" placeholder="产品介绍"></textarea>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="prodFeatures">功能特点（每行一条）</label>
+                <textarea id="prodFeatures" rows="3" placeholder="特点 1&#10;特点 2"></textarea>
+              </div>
+              <div class="form-group">
+                <label for="prodPackage">包装清单（每行一条）</label>
+                <textarea id="prodPackage" rows="3" placeholder="开发板 ×1&#10;数据线 ×1"></textarea>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="prodSpecs">规格参数（每行：名称 | 内容）</label>
+                <textarea id="prodSpecs" rows="4" placeholder="主控 | STM32H750&#10;供电 | 5V"></textarea>
+              </div>
+              <div class="form-group">
+                <label for="prodPins">引脚说明（每行：引脚 | 功能 | 说明）</label>
+                <textarea id="prodPins" rows="4" placeholder="PA0 | ADC | 模拟输入"></textarea>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="prodDownloads">资料下载（每行：名称 | 文件地址 | 格式）</label>
+              <textarea id="prodDownloads" rows="3" placeholder="技术资料包 | /downloads/board.zip | ZIP"></textarea>
+            </div>
+            <div class="form-group">
+              <label>商品图片</label>
+              <p class="admin-tip">可更换、添加或删除图片。第一张是主图。每张图可填写中文和英文说明。</p>
+              <div class="admin-gallery-list" id="editGalleryList"></div>
+              <input type="file" id="editGalleryFiles" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+            </div>
+            <details class="admin-edit-en" id="editEnBox">
+              <summary>英文版文字和图片</summary>
+              <p class="admin-tip">英文版页面使用这里的内容。不填的项目会继续用原来的英文资料。英文图片不设置时，英文版使用上面的商品图片。</p>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="prodNameEn">英文名称</label>
+                  <input type="text" id="prodNameEn">
+                </div>
+                <div class="form-group">
+                  <label for="prodTagEn">英文标签</label>
+                  <input type="text" id="prodTagEn">
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="prodDescEn">英文简介</label>
+                <input type="text" id="prodDescEn">
+              </div>
+              <div class="form-group">
+                <label for="prodIntroEn">英文详细介绍</label>
+                <textarea id="prodIntroEn" rows="3"></textarea>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="prodFeaturesEn">英文功能特点（每行一条）</label>
+                  <textarea id="prodFeaturesEn" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                  <label for="prodPackageEn">英文包装清单（每行一条）</label>
+                  <textarea id="prodPackageEn" rows="3"></textarea>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="prodSpecsEn">英文规格（每行：名称 | 内容）</label>
+                  <textarea id="prodSpecsEn" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                  <label for="prodPinsEn">英文引脚（每行：引脚 | 功能 | 说明）</label>
+                  <textarea id="prodPinsEn" rows="3"></textarea>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>英文版图片（可选）</label>
+                <div class="admin-gallery-list" id="editGalleryEnList"></div>
+                <input type="file" id="editGalleryEnFiles" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+              </div>
+            </details>
+            <div class="admin-form-actions">
+              <button class="btn" type="submit" id="productSubmitBtn">上传产品</button>
+              <button class="link-btn" type="button" id="productResetBtn">清空表单</button>
+            </div>
+            <p class="admin-tip" id="editProductHint" hidden></p>
+            <p class="admin-status" id="productStatus"></p>
+          </form>
+
+          <h2 class="admin-sub">商品分类</h2>
+          <p class="admin-tip">自定义分类会出现在商城分类栏。删除后该分类不再显示，其下商品仍可在「全部」中看到。</p>
+          <div class="admin-gallery-box" id="categoryCard">
+            <div class="admin-inline-actions admin-category-form">
+              <input type="text" id="categoryName" maxlength="40" placeholder="分类名称，如：电源模块">
+              <input type="text" id="categoryDesc" maxlength="80" placeholder="简短说明（可选）">
+              <button type="button" class="btn btn-sm" id="categoryAddBtn">添加分类</button>
+            </div>
+            <p class="admin-status" id="categoryStatus"></p>
+            <div class="admin-table-wrap">
+              <table class="admin-table" id="categoriesTable">
+                <thead>
+                  <tr>
+                    <th>名称</th>
+                    <th>说明</th>
+                    <th>商品数</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <h2 class="admin-sub">商城商品一览</h2>
+          <div class="admin-inline-actions admin-product-toolbar">
+            <label class="admin-check-label">
+              <input type="checkbox" id="selectAllProducts"> 全选
+            </label>
+            <button type="button" class="btn btn-sm" id="hideSelectedProducts">下架选中</button>
+            <button type="button" class="link-btn" id="showSelectedProducts">上架选中</button>
+            <button type="button" class="link-btn" id="gallerySelectedProduct">为选中商品上传宣传图</button>
+            <button type="button" class="link-btn danger" id="deleteSelectedProducts">删除选中</button>
+            <span class="admin-hint" id="productBatchStatus"></span>
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table" id="productsTable">
+              <thead>
+                <tr>
+                  <th></th>
+                  <th>图片</th>
+                  <th>ID</th>
+                  <th>名称</th>
+                  <th>分类</th>
+                  <th>价格</th>
+                  <th>销量</th>
+                  <th>状态</th>
+                  <th>来源</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <div class="admin-gallery-box" id="galleryCard" hidden>
+            <div class="admin-panel-head">
+              <h2 class="admin-sub" style="margin:0">宣传图：<span id="galleryProductName">未选择</span></h2>
+              <button type="button" class="link-btn" id="galleryCloseBtn">关闭</button>
+            </div>
+            <p class="admin-tip">可一次选择多张图片（最多 12 张），会出现在该商品详情页。每张图可填写文字说明，显示在图片下方。</p>
+            <div class="form-group">
+              <label for="galleryCaption">本批图片说明（可选）</label>
+              <textarea id="galleryCaption" rows="2" maxlength="200" placeholder="上传时会套用到本批每张图，之后也可单独修改"></textarea>
+            </div>
+            <div class="admin-inline-actions">
+              <input type="file" id="galleryFiles" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+              <button type="button" class="btn btn-sm" id="galleryUploadBtn">上传选中图片</button>
+            </div>
+            <p class="admin-status" id="galleryStatus"></p>
+            <div class="admin-gallery-list" id="galleryList"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-tab-panel" id="tab-docs">
+        <div class="admin-card">
+          <div class="admin-panel-head">
+            <h1>资料上传</h1>
+            <button type="button" class="link-btn" id="refreshDocs">刷新</button>
+          </div>
+          <p class="admin-tip">支持 ZIP / RAR / 7Z（单文件约 4MB）。用户仅可在商品详情下载。</p>
+          <form id="uploadForm" class="admin-upload">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="productId">选择商品</label>
+                <select id="productId" required></select>
+              </div>
+              <div class="form-group">
+                <label for="displayName">显示名称</label>
+                <input type="text" id="displayName" placeholder="如：原理图与例程 (ZIP)">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="fileInput">压缩包文件</label>
+              <input type="file" id="fileInput" accept=".zip,.rar,.7z,application/zip,application/x-rar-compressed,application/x-7z-compressed" required>
+            </div>
+            <button class="btn" type="submit">上传资料</button>
+            <p class="admin-status" id="uploadStatus"></p>
+          </form>
+          <h2 class="admin-sub">已上传 / 已登记资料</h2>
+          <div id="fileList" class="admin-file-list">加载中…</div>
+        </div>
+      </div>
+
+      <div class="admin-tab-panel" id="tab-orders">
+        <div class="admin-card">
+          <div class="admin-panel-head">
+            <h1>订单列表</h1>
+            <div class="admin-inline-actions">
+              <button type="button" class="link-btn" id="importLocalOrders">同步本机订单</button>
+              <button type="button" class="link-btn" id="refreshOrders">刷新</button>
+            </div>
+          </div>
+          <p class="admin-tip">包含服务器订单；可把当前浏览器本地订单同步到后台。客户付款后会在下方提示发货。</p>
+          <div class="admin-ship-alert" id="shipAlert" hidden></div>
+          <h2 class="admin-sub">购买客户地址统计</h2>
+          <div class="admin-table-wrap" style="margin-bottom:20px">
+            <table class="admin-table" id="addressStatsTable">
+              <thead>
+                <tr>
+                  <th>收货地区</th>
+                  <th>详细地址</th>
+                  <th>订单数</th>
+                  <th>客户数</th>
+                  <th>销售额 ($)</th>
+                  <th>客户示例</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <h2 class="admin-sub">订单明细</h2>
+          <div class="admin-table-wrap">
+            <table class="admin-table" id="ordersTable">
+              <thead>
+                <tr>
+                  <th>订单号</th>
+                  <th>时间</th>
+                  <th>客户</th>
+                  <th>手机</th>
+                  <th>收货地址</th>
+                  <th>金额</th>
+                  <th>状态</th>
+                  <th>支付</th>
+                  <th>发货</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div id="orderDetail" class="admin-detail" hidden></div>
+        </div>
+      </div>
+
+      <div class="admin-tab-panel" id="tab-customers">
+        <div class="admin-card">
+          <div class="admin-panel-head">
+            <h1>客户资料</h1>
+            <button type="button" class="link-btn" id="refreshCustomers">刷新</button>
+          </div>
+          <p class="admin-tip">根据订单收货信息汇总的客户档案（含游客）。</p>
+          <div class="admin-table-wrap">
+            <table class="admin-table" id="customersTable">
+              <thead>
+                <tr>
+                  <th>姓名</th>
+                  <th>手机</th>
+                  <th>邮箱</th>
+                  <th>地区</th>
+                  <th>详细地址</th>
+                  <th>订单数</th>
+                  <th>累计消费</th>
+                  <th>最近订单</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-tab-panel" id="tab-users">
+        <div class="admin-card">
+          <div class="admin-panel-head">
+            <h1>注册资料</h1>
+            <div class="admin-inline-actions">
+              <button type="button" class="link-btn" id="refreshUsersTop">刷新</button>
+              <button type="button" class="link-btn danger" id="clearUsers">清空</button>
+            </div>
+          </div>
+          <p class="admin-tip" id="usersStorageTip">注册成功后资料保存在服务器；打开后台会自动从服务器下载显示。可删除指定账号，或清空全部注册资料。</p>
+          <p class="admin-status" id="usersStorageStatus"></p>
+          <div class="admin-table-wrap">
+            <table class="admin-table" id="usersTable">
+              <thead>
+                <tr><th>ID</th><th>姓名</th><th>邮箱</th><th>手机</th><th>注册地</th><th>注册时间</th><th>来源</th><th>操作</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <details class="admin-advanced" style="margin-top:16px">
+            <summary>高级：手动导入（仅服务器未配置时备用）</summary>
+            <div class="admin-upload" style="margin-top:12px">
+              <div class="form-group">
+                <label for="userSyncCode">粘贴同步码</label>
+                <textarea id="userSyncCode" rows="3" placeholder="备用导入"></textarea>
+              </div>
+              <div class="admin-form-actions">
+                <button type="button" class="btn" id="importSyncCodeBtn">导入同步码</button>
+                <button type="button" class="link-btn" id="importLocalUsers">同步本机注册</button>
+                <button type="button" class="link-btn" id="refreshUsers">刷新</button>
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <div class="admin-tab-panel" id="tab-logins">
+        <div class="admin-card">
+          <div class="admin-panel-head">
+            <h1>登录历史</h1>
+            <div class="admin-inline-actions">
+              <button type="button" class="link-btn" id="refreshLogins">刷新</button>
+              <button type="button" class="link-btn danger" id="clearLogins">清空</button>
+            </div>
+          </div>
+          <p class="admin-tip">记录网页后台、Windows 商城控制台和 Android 商城控制台的登录时间、系统、登录地址等信息。可删除指定记录，或清空全部历史。</p>
+          <div class="admin-table-wrap">
+            <table class="admin-table" id="loginsTable">
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>客户端</th>
+                  <th>系统</th>
+                  <th>浏览器</th>
+                  <th>设备</th>
+                  <th>登录地址</th>
+                  <th>IP</th>
+                  <th>方式</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-tab-panel" id="tab-chat">
+        <div class="admin-card">
+          <div class="admin-panel-head">
+            <h1>客服消息</h1>
+            <div class="admin-inline-actions">
+              <span class="admin-hint" id="chatStatusHint">客户在商城点「客服」发的消息会出现在这里，可直接回复。</span>
+              <button type="button" class="link-btn" id="refreshChat">刷新</button>
+            </div>
+          </div>
+          <form id="autoReplyForm" class="admin-upload admin-autoreply">
+            <label class="admin-check-row">
+              <input type="checkbox" id="autoReplyEnabled">
+              自动回复客户消息
+            </label>
+            <div class="form-group">
+              <label for="autoReplyMessage">自动回复内容</label>
+              <textarea id="autoReplyMessage" rows="3" maxlength="500" placeholder="客户发来消息后，系统自动回复这段文字"></textarea>
+            </div>
+            <div class="admin-form-actions">
+              <button type="submit" class="btn" id="autoReplySave">保存自动回复</button>
+              <span class="admin-status" id="autoReplyStatus"></span>
+            </div>
+          </form>
+          <div class="admin-chat-layout">
+            <div class="admin-chat-list" id="adminChatList"></div>
+            <div class="admin-chat-thread">
+              <div class="admin-chat-thread-head-row">
+                <div class="admin-chat-thread-head" id="adminChatHead">请选择左侧会话</div>
+                <div class="admin-chat-head-actions">
+                  <button type="button" class="link-btn" id="clearChatThread" disabled>清空会话</button>
+                  <button type="button" class="link-btn" id="deleteChatThread" disabled>删除会话</button>
+                </div>
+              </div>
+              <div class="admin-chat-thread-msgs" id="adminChatMsgs"></div>
+              <form class="admin-chat-reply" id="adminChatForm">
+                <input type="text" id="adminChatInput" maxlength="500" placeholder="回复客户…" autocomplete="off" disabled>
+                <button class="btn" type="submit" id="adminChatSend" disabled>发送</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="admin-dialog" id="passwordDialog" hidden>
+    <div class="admin-dialog-backdrop" data-password-cancel></div>
+    <div class="admin-dialog-card admin-password-card" role="dialog" aria-modal="true" aria-labelledby="passwordDialogTitle">
+      <h2 id="passwordDialogTitle">修改登录密码</h2>
+      <p>新密码会保存到服务器，网页后台和客户端下次都用新密码登录。</p>
+      <form id="passwordForm">
+        <label for="pwdCurrent">当前密码</label>
+        <div class="password-field">
+          <input type="password" id="pwdCurrent" required autocomplete="current-password" placeholder="请输入当前密码">
+          <button type="button" class="password-toggle" data-password-toggle aria-pressed="false" aria-label="显示密码">
+            <svg class="pwd-ico pwd-ico-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            <svg class="pwd-ico pwd-ico-eyeoff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 10.6A3 3 0 0 0 13.4 13.4"></path><path d="M9.9 5.1A11 11 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-3.2 3.9"></path><path d="M6.1 6.1C3.7 7.8 2 12 2 12a18 18 0 0 0 7.2 5.9"></path></svg>
+            <span class="pwd-toggle-show">显示</span>
+            <span class="pwd-toggle-hide">隐藏</span>
+          </button>
+        </div>
+        <label for="pwdNew">新密码</label>
+        <div class="password-field">
+          <input type="password" id="pwdNew" required minlength="6" maxlength="64" autocomplete="new-password" placeholder="至少 6 位">
+          <button type="button" class="password-toggle" data-password-toggle aria-pressed="false" aria-label="显示密码">
+            <svg class="pwd-ico pwd-ico-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            <svg class="pwd-ico pwd-ico-eyeoff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 10.6A3 3 0 0 0 13.4 13.4"></path><path d="M9.9 5.1A11 11 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-3.2 3.9"></path><path d="M6.1 6.1C3.7 7.8 2 12 2 12a18 18 0 0 0 7.2 5.9"></path></svg>
+            <span class="pwd-toggle-show">显示</span>
+            <span class="pwd-toggle-hide">隐藏</span>
+          </button>
+        </div>
+        <label for="pwdNew2">确认新密码</label>
+        <div class="password-field">
+          <input type="password" id="pwdNew2" required minlength="6" maxlength="64" autocomplete="new-password" placeholder="再输入一次新密码">
+          <button type="button" class="password-toggle" data-password-toggle aria-pressed="false" aria-label="显示密码">
+            <svg class="pwd-ico pwd-ico-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            <svg class="pwd-ico pwd-ico-eyeoff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 10.6A3 3 0 0 0 13.4 13.4"></path><path d="M9.9 5.1A11 11 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-3.2 3.9"></path><path d="M6.1 6.1C3.7 7.8 2 12 2 12a18 18 0 0 0 7.2 5.9"></path></svg>
+            <span class="pwd-toggle-show">显示</span>
+            <span class="pwd-toggle-hide">隐藏</span>
+          </button>
+        </div>
+        <p class="admin-status" id="passwordStatus"></p>
+        <div class="admin-dialog-actions">
+          <button type="button" class="link-btn" data-password-cancel>取消</button>
+          <button class="btn" type="submit" id="passwordSaveBtn">保存新密码</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="admin-dialog" id="adminDialog" hidden>
+    <div class="admin-dialog-backdrop" data-dialog-cancel></div>
+    <div class="admin-dialog-card" role="dialog" aria-modal="true" aria-labelledby="adminDialogTitle">
+      <h2 id="adminDialogTitle">请确认</h2>
+      <p id="adminDialogMessage"></p>
+      <div class="admin-dialog-actions">
+        <button type="button" class="link-btn" id="adminDialogCancel" data-dialog-cancel>取消</button>
+        <button type="button" class="btn" id="adminDialogOk">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/auth.js?v=20260920w"></script>
+  <!-- deploy-marker: server-users-blob-v1 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsvectormap@1.6.0/dist/jsvectormap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsvectormap@1.6.0/dist/maps/world.js"></script>
+  <script src="/js/products-data.js?v=20260926g"></script>
+  <script src="/admin/admin.js?v=20261206b"></script>
+</body>
+</html>

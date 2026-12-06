@@ -17,5 +17,8 @@
     "esp32",
     "hardware"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "wrangler": "^4.86.0"
+  }
 }
