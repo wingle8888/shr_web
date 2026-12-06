@@ -277,6 +277,75 @@ function openCart() {
   openModal("cartModal");
 }
 
+let paymentMethods = null;
+
+function payLang() {
+  return window.I18N && window.I18N.getLang() === "en" ? "en" : "zh";
+}
+
+function payLabel(method) {
+  if (!method) return "";
+  return payLang() === "en" ? method.nameEn || method.name : method.name;
+}
+
+function payNote(method) {
+  if (!method) return "";
+  return payLang() === "en" ? method.noteEn || method.note : method.note;
+}
+
+function selectedPay() {
+  const input = document.querySelector('input[name="payMethod"]:checked');
+  if (!input) return { value: "PayPal", method: null };
+  const id = input.getAttribute("data-pay-id") || "";
+  const method = (paymentMethods || []).find((item) => item.id === id) || null;
+  return { value: input.value || payLabel(method) || "PayPal", method };
+}
+
+function showPayQr() {
+  const box = document.getElementById("payQrBox");
+  if (!box) return;
+  const { method } = selectedPay();
+  const note = payNote(method);
+  if (!method || (!method.image && !note)) {
+    box.hidden = true;
+    box.innerHTML = "";
+    return;
+  }
+  box.hidden = false;
+  box.innerHTML = `
+    <p>${escapeHtml(t("payQrHint"))}</p>
+    ${method.image ? `<img src="${escapeHtml(method.image)}" alt="${escapeHtml(payLabel(method))}">` : ""}
+    ${note ? `<p>${escapeHtml(note)}</p>` : ""}
+  `;
+}
+
+function renderPaymentMethods() {
+  const box = document.getElementById("paymentOptions");
+  if (!box || !paymentMethods || !paymentMethods.length) return;
+  box.innerHTML = paymentMethods
+    .map(
+      (method, index) => `<label class="payment-option">
+        <input type="radio" name="payMethod" value="${escapeHtml(method.name)}" data-pay-id="${escapeHtml(method.id)}" ${index === 0 ? "checked" : ""}>
+        <span>${escapeHtml(payLabel(method))}</span>
+      </label>`
+    )
+    .join("");
+  showPayQr();
+}
+
+async function loadPaymentMethods() {
+  try {
+    const res = await fetch("/api/payments");
+    const data = await res.json();
+    if (data.ok && Array.isArray(data.methods) && data.methods.length) {
+      paymentMethods = data.methods;
+      renderPaymentMethods();
+    }
+  } catch (_) {
+    /* 没有收款码时继续使用页面上的默认支付方式 */
+  }
+}
+
 function openCheckout() {
   if (cart.length === 0) {
     showToast(t("cartIsEmpty"));
@@ -302,6 +371,7 @@ function openCheckout() {
     });
   }
   openModal("checkoutModal");
+  loadPaymentMethods();
 }
 
 function loadOrders() {
@@ -350,7 +420,9 @@ async function submitOrder(e) {
     address: document.getElementById("shipAddress").value.trim(),
     note: document.getElementById("shipNote").value.trim(),
   };
-  const payMethod = document.querySelector('input[name="payMethod"]:checked')?.value || "PayPal";
+  const picked = selectedPay();
+  const payMethod = picked.value || "PayPal";
+  const payingByQr = Boolean(picked.method && (picked.method.image || payNote(picked.method)));
 
   if (!shipping.name || !shipping.phone || !shipping.region || !shipping.address) {
     showToast(t("fillShipping"));
@@ -360,7 +432,7 @@ async function submitOrder(e) {
   const order = {
     id: generateOrderId(),
     createdAt: new Date().toISOString(),
-    status: "已支付，待发货",
+    status: payingByQr ? "待付款" : "已支付，待发货",
     payMethod,
     items: cart.map((i) => ({ ...i })),
     total: cartTotal(),
@@ -404,7 +476,12 @@ async function submitOrder(e) {
 
   document.getElementById("successBody").innerHTML = `
     <div class="success-box">
-      <p>${escapeHtml(t("payOk", { method: payMethod }))}</p>
+      <p>${escapeHtml(t(payingByQr ? "payPendingOk" : "payOk", { method: payMethod }))}</p>
+      ${
+        payingByQr && picked.method && picked.method.image
+          ? `<img class="pay-qr-inline" src="${escapeHtml(picked.method.image)}" alt="${escapeHtml(payLabel(picked.method))}">`
+          : ""
+      }
       <p class="order-id-label">${escapeHtml(t("saveOrderId"))}</p>
       <p class="order-id">${escapeHtml(order.id)}</p>
       <p class="success-tip">${escapeHtml(t("afterTip", { phone: shipping.phone }))}</p>
@@ -478,6 +555,47 @@ async function handleLookup(e) {
 
 function handleContactSubmit() {}
 
+let contactQrData = null;
+
+function paintContactQr(data) {
+  const img = document.getElementById("contactQrImg");
+  const hint = document.getElementById("contactQrHint");
+  const empty = document.getElementById("contactQrEmpty");
+  if (!img || !hint || !empty) return;
+  const image = data && data.image;
+  if (!image) {
+    img.hidden = true;
+    img.removeAttribute("src");
+    hint.hidden = true;
+    empty.hidden = false;
+    empty.textContent = t("contactQrEmpty");
+    return;
+  }
+  img.src = image;
+  img.alt = t("navContact");
+  img.hidden = false;
+  const note = payLang() === "en" ? data.noteEn || data.note : data.note || data.noteEn;
+  hint.hidden = false;
+  hint.textContent = note || t("chatWechatHint");
+  empty.hidden = true;
+}
+
+function openContactMerchant() {
+  const nav = document.getElementById("mainNav");
+  if (nav) nav.classList.remove("open");
+  openModal("contactQrModal");
+  fetch("/api/contact-qr", { headers: { Accept: "application/json" } })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      contactQrData = data && data.ok ? data : null;
+      paintContactQr(contactQrData);
+    })
+    .catch(() => {
+      contactQrData = null;
+      paintContactQr(null);
+    });
+}
+
 function initNav() {
   const toggle = document.getElementById("menuToggle");
   const nav = document.getElementById("mainNav");
@@ -485,6 +603,8 @@ function initNav() {
   document.querySelectorAll("#mainNav a").forEach((link) => {
     link.addEventListener("click", () => nav.classList.remove("open"));
   });
+  const contactBtn = document.getElementById("contactMerchantBtn");
+  if (contactBtn) contactBtn.addEventListener("click", openContactMerchant);
 }
 
 function initSearchAndFilter() {
@@ -571,6 +691,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("goCheckoutBtn").addEventListener("click", openCheckout);
   document.getElementById("checkoutClose").addEventListener("click", () => closeModal("checkoutModal"));
   document.getElementById("checkoutForm").addEventListener("submit", submitOrder);
+  document.getElementById("paymentOptions").addEventListener("change", (e) => {
+    if (e.target && e.target.name === "payMethod") showPayQr();
+  });
   document.getElementById("successClose").addEventListener("click", () => closeModal("successModal"));
   document.getElementById("successOk").addEventListener("click", () => closeModal("successModal"));
 
@@ -578,8 +701,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("footerOrderBtn").addEventListener("click", openLookup);
   document.getElementById("lookupClose").addEventListener("click", () => closeModal("lookupModal"));
   document.getElementById("lookupForm").addEventListener("submit", handleLookup);
+  document.getElementById("contactQrClose").addEventListener("click", () => closeModal("contactQrModal"));
 
-  ["cartModal", "checkoutModal", "successModal", "lookupModal"].forEach(bindModalDismiss);
+  ["cartModal", "checkoutModal", "successModal", "lookupModal", "contactQrModal"].forEach(bindModalDismiss);
 
   window.addEventListener("message", (e) => {
     if (e.origin !== location.origin) return;
@@ -601,6 +725,8 @@ function initLangSwitch() {
       renderCategoryTabs();
       renderProducts();
       if (document.getElementById("cartModal").classList.contains("show")) renderCart();
+      if (paymentMethods) renderPaymentMethods();
+      if (document.getElementById("contactQrModal").classList.contains("show")) paintContactQr(contactQrData);
       refreshChatWelcome();
     });
   });

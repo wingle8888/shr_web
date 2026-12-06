@@ -161,7 +161,7 @@ a {
 
 .top-bar-inner {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
   flex-wrap: wrap;
   min-height: 32px;
@@ -500,8 +500,22 @@ nav a {
 }
 
 nav a:hover,
-nav a.active {
+nav a.active,
+nav button.nav-contact:hover {
   color: var(--primary);
+}
+
+nav button.nav-contact {
+  background: none;
+  border: 0;
+  margin: 0;
+  padding: 0 0 4px;
+  color: var(--text-muted);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
 }
 
 nav a.active::after {
@@ -1931,6 +1945,44 @@ footer {
   background: rgba(7, 11, 20, 0.5);
 }
 
+img,
+picture,
+svg,
+canvas {
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+}
+
+.pay-qr-box {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.pay-qr-box[hidden] {
+  display: none !important;
+}
+
+.success-box .pay-qr-inline,
+.pay-qr-box img {
+  width: min(220px, 70vw);
+  height: auto;
+  margin: 8px auto;
+  background: #fff;
+  border-radius: 8px;
+  display: block;
+}
+
+.pay-qr-box p {
+  margin: 6px 0;
+  line-height: 1.5;
+}
+
 .payment-option:has(input:checked) {
   border-color: var(--primary);
   background: rgba(46, 230, 255, 0.1);
@@ -2241,6 +2293,73 @@ footer {
   color: #6ee7b7;
 }
 
+.chat-wechat[hidden] {
+  display: none;
+}
+
+.chat-wechat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(7, 11, 20, 0.72);
+}
+
+.chat-wechat-qr {
+  width: 132px;
+  height: 132px;
+  flex-shrink: 0;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 8px;
+  padding: 4px;
+}
+
+.chat-page .chat-wechat-qr {
+  width: 168px;
+  height: 168px;
+}
+
+.chat-wechat-copy {
+  min-width: 0;
+}
+
+.chat-wechat-copy strong {
+  display: block;
+  font-size: 14px;
+  color: #fff;
+  margin-bottom: 4px;
+}
+
+.chat-wechat-copy p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #94a3b8;
+}
+
+.contact-qr-body {
+  text-align: center;
+}
+
+.contact-qr-body img {
+  width: min(260px, 72vw);
+  height: auto;
+  margin: 0 auto 12px;
+  display: block;
+  background: #fff;
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.contact-qr-body p {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
 .chat-messages {
   flex: 1;
   min-height: 0;
@@ -2416,8 +2535,11 @@ footer {
     display: flex;
   }
 
-  nav a {
+  nav a,
+  nav button.nav-contact {
     padding: 10px 8px;
+    text-align: left;
+    width: 100%;
   }
 
   .menu-toggle {

@@ -21,7 +21,7 @@ module.exports = async function handler(req, res) {
   const url = new URL(req.url, "http://localhost");
   const fileKey = String(url.searchParams.get("file") || "").trim();
   if (fileKey) {
-    if (!/^(product-docs|shr-admin)\//.test(fileKey) || fileKey.includes("..")) {
+    if (!/^(product-docs|shr-admin|payments|contact)\//.test(fileKey) || fileKey.includes("..")) {
       sendJson(res, 403, { ok: false, error: "forbidden" });
       return;
     }

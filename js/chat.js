@@ -597,8 +597,47 @@
     unreadTimer = setInterval(pollUnread, 8000);
   }
 
+  let contactQr = null;
+
+  function paintContactQr() {
+    const box = document.getElementById("chatWechat");
+    const img = box && box.querySelector(".chat-wechat-qr");
+    const hint = box && box.querySelector("[data-i18n='chatWechatHint']");
+    if (!box || !img) return;
+    const image = contactQr && contactQr.image;
+    if (!image) {
+      box.hidden = true;
+      img.removeAttribute("src");
+      return;
+    }
+    img.src = image;
+    const lang = window.I18N && window.I18N.getLang ? window.I18N.getLang() : "zh";
+    const note = lang === "en"
+      ? (contactQr.noteEn || contactQr.note || "")
+      : (contactQr.note || contactQr.noteEn || "");
+    if (hint) {
+      hint.textContent = note || (window.I18N && window.I18N.t ? window.I18N.t("chatWechatHint") : hint.textContent);
+    }
+    if (window.I18N && window.I18N.t) img.alt = window.I18N.t("chatWechatTitle");
+    box.hidden = false;
+  }
+
+  function loadContactQr() {
+    return fetch("/api/contact-qr", { headers: { Accept: "application/json" } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        contactQr = data && data.ok ? data : null;
+        paintContactQr();
+      })
+      .catch(() => {
+        contactQr = null;
+        paintContactQr();
+      });
+  }
+
   function onLangChange() {
     updateSellerPresence(lastSellerOnline);
+    paintContactQr();
     const messages = loadChatHistory();
     if (messages.length <= 1) {
       localStorage.removeItem(CHAT_STORAGE_KEY);
@@ -616,6 +655,7 @@
     bindChatForm();
     bindWindowChrome();
     startCustomerChatPoll();
+    loadContactQr();
     syncChatFromServer().catch(() => {});
     document.addEventListener("visibilitychange", () => {
       if (chatPanelOpen()) syncChatFromServer().catch(() => {});
@@ -637,6 +677,7 @@
     const bar = miniBar();
     if (bar) bar.hidden = true;
     startUnreadPoll();
+    loadContactQr();
     pollUnread();
     launcher.addEventListener("click", openSupportChat);
     document.addEventListener("visibilitychange", () => {

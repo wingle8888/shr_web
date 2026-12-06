@@ -1066,6 +1066,86 @@
   }
 }
 
+.admin-pay-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.admin-pay-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  background: rgba(8, 14, 28, 0.55);
+}
+
+.admin-pay-card h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.admin-pay-card label {
+  display: block;
+  margin: 8px 0 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.admin-pay-card input[type="text"] {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.admin-pay-enable {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.admin-pay-qr {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+  margin: 8px 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.admin-pay-qr img {
+  width: 148px;
+  height: 148px;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 8px;
+}
+
+.admin-pay-actions,
+.admin-pay-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.admin-pay-add {
+  margin-top: 16px;
+}
+
+.admin-pay-add input {
+  flex: 1;
+  min-width: 160px;
+}
+
+.admin-contact-qr {
+  margin-bottom: 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(46, 230, 255, 0.16);
+}
+
 .admin-dialog {
   position: fixed;
   inset: 0;

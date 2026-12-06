@@ -290,8 +290,12 @@ function switchTab(tab) {
   if (tab === "logins" && getPass()) {
     loadLoginHistory().catch(() => {});
   }
+  if (tab === "payments" && getPass()) {
+    loadPayments().catch((err) => adminAlert(err.message));
+  }
   if (tab === "chat" && getPass()) {
     loadChatList().catch(() => {});
+    loadContactQrAdmin().catch((err) => adminAlert(err.message));
     startChatLive();
   } else {
     stopChatLive();
@@ -589,6 +593,28 @@ function renderShipAlert() {
     </div>`;
 }
 
+async function markOrderPaid(id) {
+  const order = (state.orders || []).find((o) => String(o.id) === String(id));
+  if (!order) return;
+  const ok = await adminConfirm(`确认订单 ${order.id} 已收到 ${order.payMethod || "款项"}？`, "确认收款");
+  if (!ok) return;
+  try {
+    const data = await api("/api/admin/orders", {
+      method: "POST",
+      body: JSON.stringify({ action: "status", id: order.id, status: "已支付，待发货" }),
+    });
+    if (data.order) {
+      const idx = state.orders.findIndex((o) => String(o.id) === String(order.id));
+      if (idx >= 0) state.orders[idx] = data.order;
+    }
+    await loadOrdersBundle();
+    const updated = (state.orders || []).find((o) => String(o.id) === String(order.id));
+    if (updated && $("orderDetail") && !$("orderDetail").hidden) showOrderDetail(updated);
+  } catch (err) {
+    await adminAlert(err.message || "更新失败", "确认收款失败");
+  }
+}
+
 async function markOrderShipped(id) {
   const order = (state.orders || []).find((o) => String(o.id) === String(id));
   if (!order) return;
@@ -724,7 +750,10 @@ function renderOrders() {
           const wait = awaitingReceive(o);
           const received = orderStage(o) === "received";
           const refund = orderStage(o) === "refund";
-          const statusCell = ship
+          const unpaid = orderStage(o) === "unpaid";
+          const statusCell = unpaid
+            ? `<span class="admin-pill wait">待付款</span> ${escapeHtml(o.status || "")}`
+            : ship
             ? `<span class="admin-pill ship">待发货</span> ${escapeHtml(o.status || "")}`
             : wait
               ? `<span class="admin-pill wait">待收货</span> ${escapeHtml(o.status || "")}`
@@ -733,7 +762,9 @@ function renderOrders() {
                 : refund
                   ? `<span class="admin-pill off">退款/售后</span> ${escapeHtml(o.status || "")}`
                   : escapeHtml(stageLabel(o));
-          const actionCell = ship
+          const actionCell = unpaid
+            ? `<button type="button" class="btn btn-sm" data-paid-order="${escapeHtml(o.id)}">确认已收款</button>`
+            : ship
             ? `<button type="button" class="btn btn-sm" data-ship-order="${escapeHtml(o.id)}">标记已发货</button>`
             : wait
               ? `<span class="admin-muted">已发货，待买家收货</span>`
@@ -1236,7 +1267,10 @@ function showOrderDetail(order) {
   const items = (order.items || [])
     .map((i) => `<li>${escapeHtml(i.name)} × ${i.qty}　$${formatMoney((i.price || 0) * (i.qty || 0))}</li>`)
     .join("");
-  const shipNote = needsShipping(order)
+  const shipNote = orderStage(order) === "unpaid"
+    ? `<p class="admin-ship-note">顾客选择了 ${escapeHtml(order.payMethod || "收款码")}，请核对到账后再发货。</p>
+       <p><button type="button" class="btn btn-sm" data-paid-order="${escapeHtml(order.id)}">确认已收款</button></p>`
+    : needsShipping(order)
     ? `<p class="admin-ship-note">客户已付款，买卖双方均显示待发货。收货：${escapeHtml(s.name || "-")} · ${escapeHtml(
         s.phone || "-"
       )} · ${escapeHtml([s.region, s.address].filter(Boolean).join(" ") || "-")}</p>
@@ -2246,6 +2280,179 @@ $("adminTabs").addEventListener("click", (e) => {
   switchTab(btn.dataset.tab);
 });
 
+let paymentMethods = [];
+
+function payCard(method) {
+  const img = method.image
+    ? `<img src="${escapeHtml(method.image)}" alt="${escapeHtml(method.name)}">`
+    : `<span class="admin-muted">还没有收款码</span>`;
+  const removeBtn = method.builtin
+    ? ""
+    : `<button type="button" class="danger" data-pay-remove="${escapeHtml(method.id)}">删除</button>`;
+  return `<article class="admin-pay-card" data-pay-id="${escapeHtml(method.id)}">
+    <h3>${escapeHtml(method.name)}</h3>
+    <label class="admin-pay-enable"><input type="checkbox" data-pay-enabled ${method.enabled ? "checked" : ""}> 结账时显示</label>
+    <label>中文名称</label>
+    <input type="text" data-pay-name maxlength="40" value="${escapeHtml(method.name)}">
+    <label>英文名称</label>
+    <input type="text" data-pay-name-en maxlength="40" value="${escapeHtml(method.nameEn || "")}">
+    <label>付款说明</label>
+    <input type="text" data-pay-note maxlength="200" value="${escapeHtml(method.note || "")}" placeholder="例如收款账号">
+    <label>英文说明</label>
+    <input type="text" data-pay-note-en maxlength="200" value="${escapeHtml(method.noteEn || "")}" placeholder="Note shown in English">
+    <div class="admin-pay-qr">${img}</div>
+    <div class="admin-pay-actions">
+      <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-pay-file>
+      <button type="button" class="btn btn-sm" data-pay-upload="${escapeHtml(method.id)}">上传收款码</button>
+      <button type="button" class="link-btn" data-pay-clear="${escapeHtml(method.id)}">移除图片</button>
+      ${removeBtn}
+    </div>
+  </article>`;
+}
+
+function renderPayments() {
+  const box = $("payMethodList");
+  if (!box) return;
+  box.innerHTML = paymentMethods.length
+    ? paymentMethods.map(payCard).join("")
+    : `<p class="admin-tip">还没有收款方式。</p>`;
+}
+
+async function loadPayments() {
+  const status = $("payStatus");
+  if (status) {
+    status.className = "admin-status";
+    status.textContent = "";
+  }
+  const data = await api("/api/admin/payments");
+  paymentMethods = data.methods || [];
+  renderPayments();
+}
+
+function collectPayments() {
+  return Array.from(document.querySelectorAll(".admin-pay-card")).map((card) => ({
+    id: card.getAttribute("data-pay-id"),
+    enabled: Boolean(card.querySelector("[data-pay-enabled]") && card.querySelector("[data-pay-enabled]").checked),
+    name: card.querySelector("[data-pay-name]").value,
+    nameEn: card.querySelector("[data-pay-name-en]").value,
+    note: card.querySelector("[data-pay-note]").value,
+    noteEn: card.querySelector("[data-pay-note-en]").value,
+  }));
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || "");
+      const comma = text.indexOf(",");
+      resolve(comma >= 0 ? text.slice(comma + 1) : text);
+    };
+    reader.onerror = () => reject(reader.error || new Error("读取图片失败"));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadPayImage(id) {
+  const card = document.querySelector(`.admin-pay-card[data-pay-id="${CSS.escape(id)}"]`);
+  const input = card && card.querySelector("[data-pay-file]");
+  const file = input && input.files && input.files[0];
+  if (!file) {
+    await adminAlert("请先选择收款码图片");
+    return;
+  }
+  const data = await api("/api/admin/payments", {
+    method: "POST",
+    body: JSON.stringify({
+      action: "upload",
+      id,
+      fileName: file.name,
+      contentBase64: await fileToBase64(file),
+    }),
+  });
+  paymentMethods = data.methods || [];
+  renderPayments();
+  const status = $("payStatus");
+  if (status) status.textContent = "收款码已上传，并已在结账页启用";
+}
+
+const payList = $("payMethodList");
+if (payList) {
+  payList.addEventListener("click", (e) => {
+    const upload = e.target.closest("[data-pay-upload]");
+    if (upload) {
+      uploadPayImage(upload.getAttribute("data-pay-upload")).catch((err) => adminAlert(err.message));
+      return;
+    }
+    const clear = e.target.closest("[data-pay-clear]");
+    if (clear) {
+      api("/api/admin/payments", {
+        method: "POST",
+        body: JSON.stringify({ action: "clear-image", id: clear.getAttribute("data-pay-clear") }),
+      })
+        .then((data) => {
+          paymentMethods = data.methods || [];
+          renderPayments();
+        })
+        .catch((err) => adminAlert(err.message));
+      return;
+    }
+    const remove = e.target.closest("[data-pay-remove]");
+    if (!remove) return;
+    api("/api/admin/payments", {
+      method: "POST",
+      body: JSON.stringify({ action: "remove", id: remove.getAttribute("data-pay-remove") }),
+    })
+      .then((data) => {
+        paymentMethods = data.methods || [];
+        renderPayments();
+      })
+      .catch((err) => adminAlert(err.message));
+  });
+}
+
+const paySaveBtn = $("paySaveBtn");
+if (paySaveBtn) {
+  paySaveBtn.addEventListener("click", () => {
+    api("/api/admin/payments", {
+      method: "POST",
+      body: JSON.stringify({ action: "save", methods: collectPayments() }),
+    })
+      .then((data) => {
+        paymentMethods = data.methods || [];
+        renderPayments();
+        const status = $("payStatus");
+        if (status) {
+          status.className = "admin-status";
+          status.textContent = "已保存";
+        }
+      })
+      .catch((err) => adminAlert(err.message));
+  });
+}
+
+const payAddBtn = $("payAddBtn");
+if (payAddBtn) {
+  payAddBtn.addEventListener("click", () => {
+    const name = ($("payCustomName").value || "").trim();
+    api("/api/admin/payments", {
+      method: "POST",
+      body: JSON.stringify({ action: "add", name }),
+    })
+      .then((data) => {
+        paymentMethods = data.methods || [];
+        $("payCustomName").value = "";
+        renderPayments();
+      })
+      .catch((err) => adminAlert(err.message));
+  });
+}
+
+const refreshPayments = $("refreshPayments");
+if (refreshPayments) {
+  refreshPayments.addEventListener("click", () => loadPayments().catch((err) => adminAlert(err.message)));
+}
+
 $("refreshDashboard").addEventListener("click", () =>
   Promise.all([loadOrdersBundle(), loadVisits()]).catch((e) => adminAlert(e.message))
 );
@@ -2308,7 +2515,118 @@ $("loginsTable").addEventListener("click", (e) => {
   if (!btn) return;
   deleteLogin(btn.dataset.delLogin).catch((err) => adminAlert(err.message));
 });
-$("refreshChat").addEventListener("click", () => loadChatList().catch((e) => adminAlert(e.message)));
+$("refreshChat").addEventListener("click", () => {
+  loadChatList().catch((e) => adminAlert(e.message));
+  loadContactQrAdmin().catch((e) => adminAlert(e.message));
+});
+
+function paintContactQrAdmin(qr) {
+  const data = qr || {};
+  const img = $("contactQrPreview");
+  const empty = $("contactQrEmpty");
+  if (img) {
+    if (data.image) {
+      img.src = data.image;
+      img.hidden = false;
+    } else {
+      img.removeAttribute("src");
+      img.hidden = true;
+    }
+  }
+  if (empty) empty.hidden = Boolean(data.image);
+  const note = $("contactQrNote");
+  const noteEn = $("contactQrNoteEn");
+  if (note) note.value = data.note || "";
+  if (noteEn) noteEn.value = data.noteEn || "";
+}
+
+function setContactQrStatus(text) {
+  const status = $("contactQrStatus");
+  if (!status) return;
+  status.className = "admin-status";
+  status.textContent = text || "";
+}
+
+async function loadContactQrAdmin() {
+  const data = await api("/api/admin/contact-qr");
+  paintContactQrAdmin(data.qr || {});
+  setContactQrStatus("");
+}
+
+const contactQrForm = $("contactQrForm");
+if (contactQrForm) {
+  contactQrForm.addEventListener("submit", (e) => e.preventDefault());
+}
+
+const contactQrUpload = $("contactQrUpload");
+if (contactQrUpload) {
+  contactQrUpload.addEventListener("click", () => {
+    const input = $("contactQrFile");
+    const file = input && input.files && input.files[0];
+    if (!file) {
+      adminAlert("请先选择二维码图片");
+      return;
+    }
+    fileToBase64(file)
+      .then((contentBase64) =>
+        api("/api/admin/contact-qr", {
+          method: "POST",
+          body: JSON.stringify({
+            action: "upload",
+            fileName: file.name,
+            contentBase64,
+            note: ($("contactQrNote") && $("contactQrNote").value) || "",
+            noteEn: ($("contactQrNoteEn") && $("contactQrNoteEn").value) || "",
+          }),
+        })
+      )
+      .then((data) => {
+        paintContactQrAdmin(data.qr || {});
+        if (input) input.value = "";
+        setContactQrStatus("二维码已上传，顾客打开客服即可看到");
+      })
+      .catch((err) => adminAlert(err.message));
+  });
+}
+
+const contactQrSave = $("contactQrSave");
+if (contactQrSave) {
+  contactQrSave.addEventListener("click", () => {
+    api("/api/admin/contact-qr", {
+      method: "POST",
+      body: JSON.stringify({
+        action: "save",
+        note: ($("contactQrNote") && $("contactQrNote").value) || "",
+        noteEn: ($("contactQrNoteEn") && $("contactQrNoteEn").value) || "",
+      }),
+    })
+      .then((data) => {
+        paintContactQrAdmin(data.qr || {});
+        setContactQrStatus("说明已保存");
+      })
+      .catch((err) => adminAlert(err.message));
+  });
+}
+
+const contactQrClear = $("contactQrClear");
+if (contactQrClear) {
+  contactQrClear.addEventListener("click", () => {
+    adminConfirm("移除后，顾客的客服窗口不再显示这张二维码。")
+      .then((ok) => {
+        if (!ok) return null;
+        return api("/api/admin/contact-qr", {
+          method: "POST",
+          body: JSON.stringify({ action: "clear" }),
+        });
+      })
+      .then((data) => {
+        if (!data) return;
+        paintContactQrAdmin(data.qr || {});
+        setContactQrStatus("已移除二维码");
+      })
+      .catch((err) => adminAlert(err.message));
+  });
+}
 
 $("autoReplyForm").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -2880,6 +3198,11 @@ $("productsTable").addEventListener("click", async (e) => {
 });
 
 $("ordersTable").addEventListener("click", (e) => {
+  const paidBtn = e.target.closest("[data-paid-order]");
+  if (paidBtn) {
+    markOrderPaid(paidBtn.dataset.paidOrder);
+    return;
+  }
   const shipBtn = e.target.closest("[data-ship-order]");
   if (shipBtn) {
     markOrderShipped(shipBtn.dataset.shipOrder);
@@ -2913,6 +3236,11 @@ if (shipAlert) {
 const orderDetail = $("orderDetail");
 if (orderDetail) {
   orderDetail.addEventListener("click", (e) => {
+    const paidBtn = e.target.closest("[data-paid-order]");
+    if (paidBtn) {
+      markOrderPaid(paidBtn.dataset.paidOrder);
+      return;
+    }
     const shipBtn = e.target.closest("[data-ship-order]");
     if (shipBtn) markOrderShipped(shipBtn.dataset.shipOrder);
   });

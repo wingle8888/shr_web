@@ -11,13 +11,17 @@ import adminFiles from "./api/admin/files.js";
 import adminUpload from "./api/admin/upload.js";
 import adminChat from "./api/admin/chat.js";
 import adminAuth from "./api/admin/auth.js";
+import payments from "./api/payments.js";
+import adminPayments from "./api/admin/payments.js";
+import contactQr from "./api/contact-qr.js";
+import adminContactQr from "./api/admin/contact-qr.js";
 import visitsStore from "./api/_lib/visits-store.js";
 import authMe from "./api/auth/me.js";
 import authRegister from "./api/auth/register.js";
 import authLogin from "./api/auth/login.js";
 import authWarehouse from "./api/auth/warehouse.js";
 import authOrders from "./api/auth/orders.js";
-import { withSecurityHeaders } from "./api/_lib/security-headers.js";
+import { withSecurityHeaders, isImageRequest, allowImageFetch } from "./api/_lib/security-headers.js";
 
 const { setRuntimeEnv, getR2, getKV, getCatalogStub, isCloudflare } = runtimeEnv;
 
@@ -33,6 +37,10 @@ const HANDLERS = {
   "/api/chat": chat,
   "/api/admin/chat": adminChat,
   "/api/admin/auth": adminAuth,
+  "/api/payments": payments,
+  "/api/admin/payments": adminPayments,
+  "/api/contact-qr": contactQr,
+  "/api/admin/contact-qr": adminContactQr,
   "/api/auth/me": authMe,
   "/api/auth/register": authRegister,
   "/api/auth/login": authLogin,
@@ -70,6 +78,10 @@ export default {
             }
           )
         );
+      }
+
+      if (isImageRequest(url) && !allowImageFetch(request, url)) {
+        return withSecurityHeaders(new Response("Forbidden", { status: 403 }));
       }
 
       const handler = HANDLERS[path];
